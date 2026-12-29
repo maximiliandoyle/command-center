@@ -174,6 +174,15 @@ function item(key,lead,title,second,side,detail){
   return it;
 }
 const para=t=>t?el("p",null,clean(t)):null;
+function replyBox(key,x,apply){
+  const t=el("textarea");t.maxLength=600;t.placeholder="Reply or add a comment";t.setAttribute("aria-label","Reply or comment");
+  t.value=(drafts[key]||{}).text||"";t.oninput=()=>{drafts[key]={text:t.value}};
+  const send=make=>async()=>{const text=t.value.trim();if(!text){t.focus();return}
+    delete drafts[key];if(!await apply(make(text))){drafts[key]={text};render()}};
+  return add(el("div"),t,add(el("div","acts"),
+    btnC("Send reply",send(text=>({status:"responded",response:text,respondedAt:new Date().toISOString()}))),
+    btnC("Save comment",send(text=>({comment:text,commentAt:new Date().toISOString()})))));
+}
 function taskRow(key,x,apply){
   const done=resolved(x.status), [title,rest]=split(x.what);
   const tick=el("button","tick"+(done?" done":""),"✓");tick.type="button";tick.setAttribute("aria-label",(done?"Reopen: ":"Mark done: ")+title);
@@ -185,7 +194,7 @@ function taskRow(key,x,apply){
   else add(acts,btnC("Done",()=>apply(stamp("handled")),"primary"),btnC("Dismiss",async()=>{if(await apply(stamp("dismissed")))toast("Dismissed",()=>apply(reopen))}));
   return item(key,tick,title,rest,
     [x.who&&el("span","owner",x.who),x.deadlineAt&&!done&&el("span","due"+(late?" late":""),day(x.deadlineAt))],
-    [para(x.what),para(x.note),acts]);
+    [para(x.what),para(x.note),x.response&&para("Your reply: "+x.response),x.comment&&para("Your comment: "+x.comment),!done&&replyBox(key,x,apply),acts]);
 }
 const short=(t,n)=>{t=String(t||"");return t.length>n?t.slice(0,n).replace(/\s+\S*$/,"")+"…":t};
 const openItems=()=>rows("backlog").filter(x=>!resolved(x.status)).sort((a,b)=>String(a.deadlineAt||"9").localeCompare(String(b.deadlineAt||"9")));
