@@ -609,7 +609,8 @@ function detailFor(key){
       x.title?el("details",null,el("summary",null,"Full background"),el("p",null,clean(x.what))):null, x.note?el("p",null,clean(x.note)):null,
       x.response?el("div",{class:"quote"},el("small",null,"Your reply"),el("p",null,x.response)):null,
       x.comment?el("div",{class:"quote"},el("small",null,"Your comment"),el("p",null,x.comment)):null,
-      x.feedback?el("div",{class:"quote"},el("small",null,"Your feedback on this card"),el("p",null,x.feedback)):null];
+      x.feedback?el("div",{class:"quote"},el("small",null,"Your feedback on this card"),el("p",null,x.feedback)):null,
+      x.agentReply?el("div",{class:"quote"},el("small",null,(x.agentReplyBy||"Your agent")+" answered"),el("p",null,x.agentReply)):null];
     if(!done){
       const t=el("textarea",{id:"reply",maxlength:"600",placeholder:"Reply or add a comment","aria-label":"Reply or comment",oninput:e=>{drafts[key]=e.target.value}});t.value=drafts[key]||"";
       const send=async reply=>{const text=t.value.trim();if(!text){t.focus();return}
