@@ -131,6 +131,9 @@ img.who{object-fit:cover;background:var(--tint);box-shadow:0 0 0 1px var(--line)
 .detail h3{font-size:20px;font-weight:650;letter-spacing:-.015em;line-height:1.3;font-stretch:92%}
 .detail h4{font-size:13px;font-weight:650;margin:22px 0 6px}
 .detail p{margin-top:12px;white-space:pre-line;color:var(--soft);max-width:66ch}
+.detail p.lead{color:var(--ink);font-size:15.5px}
+.steps{margin-top:12px;padding-left:20px;font-size:15px}.steps li{margin-top:7px}.steps li::marker{color:var(--accent)}
+.btn.quiet{box-shadow:none;color:var(--faint);margin-left:auto}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .quote{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--tint);box-shadow:inset 0 0 0 1px var(--line)}
 .quote small{display:block;font-weight:600;font-size:12px;color:var(--faint)}
@@ -321,6 +324,7 @@ function split(t){
 }
 // Queue counts ("67 pending") mean nothing without the name of the queue.
 function heading(x){
+  if(x.title)return[clean(x.title),clean(x.summary||"")];
   const [title,rest]=split(x.what), queue=/^\d/.test(title)&&x.link&&x.link.label?x.link.label.replace(/^Open\s+/,""):"";
   return[queue?queue+": "+title:title,rest];
 }
@@ -492,7 +496,7 @@ function viewFollow(v){
   const box=el("div");
   const paint=()=>{
     const q=ui.q.toLowerCase();
-    const shown=all.filter(t=>(f.cur==="all"||t.x.who===f.cur)&&(!q||JSON.stringify([t.x.what,t.x.who,t.x.note,t.x.comment]).toLowerCase().includes(q)));
+    const shown=all.filter(t=>(f.cur==="all"||t.x.who===f.cur)&&(!q||JSON.stringify([t.x.title,t.x.summary,t.x.what,t.x.who,t.x.note,t.x.comment]).toLowerCase().includes(q)));
     const groups=[["Overdue",n=>n!=null&&n<0,"late"],["Today and tomorrow",n=>n!=null&&n>=0&&n<=1],["This week",n=>n>1&&n<7],["Later",n=>n>=7],["No date",n=>n==null]];
     box.replaceChildren(...(shown.length?groups.flatMap(([label,test,cls])=>{const g=shown.filter(t=>test(daysTo(t.x.deadlineAt)));return g.length?[h2(label,g.length,cls),list(g.map(taskRow))]:[]})
       :[el("div",{style:"margin-top:24px"},empty(q?"No matches":"All clear",q?"Try a different word.":"Nothing is owed right now."))]));
@@ -600,9 +604,12 @@ function detailFor(key){
     const x=task.x, done=resolved(x.status), [title,rest]=heading(x);
     const body=[el("h3",null,title),
       el("div",{class:"meta"},done?el("span",{class:"pill good"},x.status==="responded"?"Replied":x.status==="dismissed"?"Dismissed":"Done"):duePill(x.deadlineAt),x.who?el("span",{class:"pill person"},avatar(x.who,"mini"),x.who):null,x.createdAt?el("span",{class:"pill"},"Raised "+fmt(x.createdAt)):null),
-      rest?el("p",null,clean(x.what)):null, x.note?el("p",null,clean(x.note)):null,
+      x.title?el("p",{class:"lead"},clean(x.summary)):rest?el("p",null,clean(x.what)):null,
+      x.title&&(x.steps||[]).length?el("ul",{class:"steps"},x.steps.map(s=>el("li",null,clean(s)))):null,
+      x.title?el("details",null,el("summary",null,"Full background"),el("p",null,clean(x.what))):null, x.note?el("p",null,clean(x.note)):null,
       x.response?el("div",{class:"quote"},el("small",null,"Your reply"),el("p",null,x.response)):null,
-      x.comment?el("div",{class:"quote"},el("small",null,"Your comment"),el("p",null,x.comment)):null];
+      x.comment?el("div",{class:"quote"},el("small",null,"Your comment"),el("p",null,x.comment)):null,
+      x.feedback?el("div",{class:"quote"},el("small",null,"Your feedback on this card"),el("p",null,x.feedback)):null];
     if(!done){
       const t=el("textarea",{id:"reply",maxlength:"600",placeholder:"Reply or add a comment","aria-label":"Reply or comment",oninput:e=>{drafts[key]=e.target.value}});t.value=drafts[key]||"";
       const send=async reply=>{const text=t.value.trim();if(!text){t.focus();return}
@@ -610,7 +617,9 @@ function detailFor(key){
         delete drafts[key];const ok=reply?await act(task,patch,"Reply saved"):await act(task,patch,null);
         if(!ok){drafts[key]=text;render()}else if(!reply)toast("Comment saved")};
       t.onkeydown=e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))send(true)};
-      body.push(el("div",{class:"reply"},t,el("div",{class:"row2"},el("button",{type:"button",class:"btn",onclick:()=>send(true)},"Send reply"),el("button",{type:"button",class:"btn",onclick:()=>send(false)},"Save comment"))));
+      body.push(el("div",{class:"reply"},t,el("div",{class:"row2"},el("button",{type:"button",class:"btn",onclick:()=>send(true)},"Send reply"),el("button",{type:"button",class:"btn",onclick:()=>send(false)},"Save comment"),
+        el("button",{type:"button",class:"btn quiet",title:"Tell the agent how this card should have been written",onclick:async()=>{const text=t.value.trim();if(!text){t.placeholder="What should be different about this card?";t.focus();return}
+          delete drafts[key];if(await act(task,{feedback:text,feedbackAt:new Date().toISOString()},null))toast("Feedback saved. Your agent applies it at its next run.");else{drafts[key]=text;render()}}},"Feedback on this card"))));
     }
     const acts=done?[el("button",{type:"button",class:"btn",onclick:()=>complete(task)},"Reopen",el("kbd",null,"E"))]
       :[el("button",{type:"button",class:"btn primary",onclick:()=>complete(task)},"Done",el("kbd",null,"E")),el("button",{type:"button",class:"btn",onclick:()=>dismiss(task)},"Dismiss",el("kbd",null,"X"))];
@@ -688,7 +697,7 @@ function openPalette(){
   const entries=[
     ...VIEWS.map(([id,label])=>({t:label,k:"Go to",run:()=>nav(id)})),
     {t:"Switch light or dark",k:"Action",run:toggleTheme},{t:"Refresh data",k:"Action",run:reload},{t:"Open the review queue",k:"Link",run:()=>window.open(QUEUE,"_blank","noopener")},
-    ...openFollow().map(t=>({t:heading(t.x)[0],k:"Follow-up",s:t.x.what,run:()=>{ui.filter.owner="all";nav("follow");select(t.key)}})),
+    ...openFollow().map(t=>({t:heading(t.x)[0],k:"Follow-up",s:[t.x.title,t.x.what].join(" "),run:()=>{ui.filter.owner="all";nav("follow");select(t.key)}})),
     ...rows("lab_candidates").map(c=>({t:c.name||c._id,k:c.kind==="founder"?"Founder":"Company",s:[c.company,c.oneLiner,c.location].join(" "),run:()=>{ui.filter.scoutTab=c.kind==="founder"?"founders":"companies";ui.filter.coStatus=c.status;nav("scout");select("c:"+c._id)}})),
     ...rows("brain").map(q=>({t:split(q.text)[0],k:"Question",s:q.text,run:()=>{nav("questions");if(q.status==="open"){ui.qi=Math.max(0,openQs().findIndex(x=>x._id===q._id));render()}else select("q:"+q._id)}}))];
   let shown=[], at=0;
