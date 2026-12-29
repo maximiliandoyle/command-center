@@ -1,0 +1,160 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://lnpzksvxfgazzuspmzxe.supabase.co">
+<title>Command Center</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f7f8;--card:#fff;--muted:#f3f3f5;--line:#e6e6ea;--line2:#d4d4da;--text:#0f0f13;--soft:#4b4b55;--faint:#6b6b76;--accent:#4f46e5;--accentfg:#fff;--accentsoft:#eef0ff;--good:#0b8a5a;--goodbg:#d9f2e6;--warn:#96560a;--warnbg:#fdf3e0;--shadow:0 1px 2px rgba(15,15,19,.05)}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0b0e;--card:#131317;--muted:#19191e;--line:#26262c;--line2:#35353d;--text:#f4f4f6;--soft:#b4b4bf;--faint:#8d8d99;--accent:#8b93f5;--accentfg:#0b0b0e;--accentsoft:#1b1d3a;--good:#34d399;--goodbg:rgba(52,211,153,.14);--warn:#e8b867;--warnbg:#2a2213;--shadow:none}}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:14px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;padding:0 20px 80px;font-variant-numeric:tabular-nums}
+.wrap{max-width:980px;margin:0 auto}
+.top{position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line);margin:0 -20px 28px;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 0 8px}
+h1{font-size:20px;font-weight:650;letter-spacing:-.015em}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--faint);font:inherit;font-weight:500;padding:10px 12px 12px;cursor:pointer;white-space:nowrap}
+nav button:hover{color:var(--text)}nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.badge{display:inline-block;margin-left:7px;padding:0 7px;border-radius:20px;background:var(--muted);border:1px solid var(--line);font-size:11px;font-weight:600}
+h2{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin:34px 0 12px}
+h2:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;box-shadow:var(--shadow);margin-bottom:10px;overflow-wrap:anywhere;min-width:0}
+.grid .card{margin:0}
+.row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.title{font-weight:600}.meta{color:var(--faint);font-size:12.5px;margin-top:3px}
+.body{color:var(--soft);font-size:13px;margin-top:10px}
+ul{padding-left:18px;margin-top:8px;color:var(--soft);font-size:13px}li{margin-top:4px}
+a{color:var(--accent);text-decoration:none;font-weight:500}a:hover{text-decoration:underline}
+details>summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+.chip{flex-shrink:0;font-size:11.5px;font-weight:500;padding:2px 9px;border-radius:20px;background:var(--muted);color:var(--faint);white-space:nowrap}
+.chip.good{background:var(--goodbg);color:var(--good)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.accent{background:var(--accentsoft);color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:28px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.2}.stat span{color:var(--faint);font-size:12.5px}
+input{width:100%;padding:10px 12px;margin-bottom:10px;border:1px solid var(--line2);border-radius:9px;background:var(--card);color:var(--text);font:inherit}
+input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.btn{background:var(--accent);color:var(--accentfg);border:1px solid var(--accent);border-radius:9px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--card);border-color:var(--line2);color:var(--soft);font-weight:500;font-size:12.5px;padding:5px 12px}
+#login{max-width:360px;margin:14vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:var(--shadow)}
+#login .btn{width:100%}#err{color:var(--warn);margin-top:12px;font-size:13px}
+.empty{color:var(--faint);padding:12px 2px}
+</style></head><body>
+<form id="login" hidden>
+<h1>Command Center</h1><p class="meta" style="margin:4px 0 20px">Sign in to continue</p>
+<input id="email" type="email" placeholder="Email" autocomplete="username" required>
+<input id="pass" type="password" placeholder="Password" autocomplete="current-password" required>
+<button class="btn">Sign in</button><p id="err" role="alert"></p>
+</form>
+<div id="app" hidden>
+<div class="top"><div class="wrap">
+<header><div><h1>Command Center</h1><div class="meta" id="asof"></div></div><div><button class="btn ghost" id="refresh">Refresh</button> <button class="btn ghost" id="out">Sign out</button></div></header>
+<nav id="tabs" role="tablist"></nav>
+</div></div>
+<main class="wrap" id="view"></main>
+</div>
+<script>
+const BASE="https://lnpzksvxfgazzuspmzxe.supabase.co", KEY="sb_publishable_Fy1xy1XPtJCb8T8w_TreOQ_OcR26bbZ";
+const $=s=>document.querySelector(s);
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let token=null, refresh=store.get("cc_refresh"), data={}, newest="", tab=0;
+const el=(t,c,txt)=>{const n=document.createElement(t);if(c)n.className=c;if(txt!=null)n.textContent=txt;return n};
+const add=(p,...k)=>{k.filter(Boolean).forEach(x=>p.append(x));return p};
+const link=(url,label)=>{if(!/^https:\/\//i.test(url||""))return el("span",null,label);const a=el("a",null,label);a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a};
+const day=s=>{const d=new Date(s);return s&&!isNaN(d)?d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}):""};
+const rows=c=>(data[c]||[]).slice();
+const newestFirst=k=>(a,b)=>String(b[k]||"").localeCompare(String(a[k]||""));
+const list=items=>{const u=el("ul");items.forEach(i=>add(u,add(el("li"),i)));return u};
+const para=t=>t?el("div","body",t):null;
+const chip=(t,k)=>t?el("span","chip"+(k?" "+k:""),t):null;
+function card(title,meta,more,right){
+  const has=more&&more.filter(Boolean).length;
+  const c=el(has?"details":"div","card"), head=el(has?"summary":"div","row");
+  add(head,add(el("div"),el("div","title",title),meta&&el("div","meta",meta)),right);
+  add(c,head,...(has?more:[])); return c;
+}
+const short=(t,n)=>{t=String(t||"");return t.length>n?t.slice(0,n).replace(/\s+\S*$/,"")+"…":t};
+const openItems=()=>rows("backlog").filter(x=>x.status==="open").sort((a,b)=>String(a.deadlineAt||"9").localeCompare(String(b.deadlineAt||"9")));
+const openQs=()=>rows("brain").filter(x=>x.status==="open");
+const setup=()=>rows("site").find(x=>x._id==="setup")||{};
+
+const views=[
+["Today",null,v=>{
+  const stats=el("div","stats");
+  [[openItems().length,"Open items"],[openQs().length,"Questions for you"],[rows("lab_candidates").filter(x=>x.status==="queued").length,"Companies waiting"]]
+    .forEach(([n,l])=>add(stats,add(el("div","stat"),el("b",null,n),el("span",null,l))));
+  add(v,stats);
+  const u=rows("updates").sort(newestFirst("timestamp"))[0];
+  if(u){add(v,el("h2",null,"Latest update - "+day(u.timestamp)));
+    (u.items||[]).forEach(x=>{const open=!x.status||x.status==="open";
+      add(v,card(short(x.what,150),x.who,[String(x.what||"").length>150&&para(x.what),para(x.note),x.link&&x.link.url&&add(el("div","body"),link(x.link.url,x.link.label||"Open"))],chip(x.status,open?"accent":"")))});}
+  add(v,el("h2",null,"Open items"));
+  openItems().forEach(x=>{const late=x.deadlineAt&&new Date(x.deadlineAt)<new Date();
+    add(v,card(short(x.what,130),x.who,[String(x.what||"").length>130&&para(x.what),para(x.note)],x.deadlineAt&&chip("Due "+day(x.deadlineAt),late?"warn":"")))});
+}],
+["Questions",()=>openQs().length,v=>{
+  const all=rows("brain");
+  [["Waiting for you",all.filter(q=>q.status==="open")],["Answered",all.filter(q=>q.status!=="open").sort(newestFirst("answeredAt"))]].forEach(([label,g])=>{
+    if(!g.length)return; add(v,el("h2",null,label));
+    g.forEach(q=>add(v,card(q.text,[q.askedBy,q.topic].filter(Boolean).join(" - "),[para(q.context),(q.response||q.stance)&&para("Your answer: "+[q.stance,q.response].filter(Boolean).join(" - ")),para(q.source&&"Source: "+q.source)],chip(q.status,q.status==="open"?"accent":""))));
+  });
+}],
+["Thesis Lab",null,v=>{
+  const s=rows("lab_scorecard").sort(newestFirst("generatedAt"))[0];
+  if(s&&s.verdict)add(v,el("h2",null,"Scorecard - "+day(s.generatedAt)),add(el("div","card"),el("div","body",s.verdict)));
+  const all=rows("lab_candidates").sort((a,b)=>(b.score||0)-(a.score||0));
+  const names={queued:"Waiting for you",scouted:"Scouted",needs_info:"Needs information",challenged_fail:"Failed challenge"};
+  [...new Set([...Object.keys(names),...all.map(c=>c.status)])].forEach(st=>{
+    const g=all.filter(c=>c.status===st); if(!g.length)return;
+    add(v,el("h2",null,(names[st]||String(st).replace(/_/g," "))+" ("+g.length+")"));
+    g.forEach(r=>{const u=r.linkedinUrl||r.website;
+      add(v,card(r.name,[r.company!==r.name&&r.company,r.stage,r.location].filter(Boolean).join(" - "),
+        [para(r.whyFlagged||r.oneLiner||r.companyDescription),para(r.background),
+         r.evidence&&r.evidence.length&&list(r.evidence.map(e=>link(e.url,(e.confirmed?"Confirmed: ":"Unverified: ")+e.claim))),
+         u&&add(el("div","body"),link(u,"Open profile or website"))],
+        r.score!=null&&chip(String(r.score),r.score>=60?"good":"")))});
+  });
+  const runs=rows("lab_runs").sort(newestFirst("startedAt")).slice(0,10);
+  if(runs.length){add(v,el("h2",null,"Recent runs"));runs.forEach(r=>add(v,card(r.headline||r.status,[r.agent,day(r.startedAt)].filter(Boolean).join(" - "))))}
+}],
+["What's built",null,v=>{
+  const s=setup();
+  if(s.jobs){add(v,el("h2",null,"Grok jobs"));const g=el("div","grid");
+    s.jobs.forEach(j=>add(g,add(el("div","card"),add(el("div","row"),el("div","title",j.name),chip(j.verdict,j.tone)),el("div","meta",j.when),j.url&&add(el("div","body"),link(j.url,"Open in Grok")))));add(v,g)}
+  if(s.apps){add(v,el("h2",null,"Apps connected to Grok"));const p=add(el("div","card"));s.apps.forEach(a=>add(p,chip(a,"good"),document.createTextNode(" ")));add(v,p)}
+  if(s.agents){add(v,el("h2",null,"Agents"));const g=el("div","grid");
+    s.agents.forEach(a=>add(g,add(el("div","card"),el("div","title",a.name),el("div","meta",a.role),para(a.does))));add(v,g)}
+  if(s.open){add(v,el("h2",null,"Not done yet"),add(el("div","card"),list(s.open.map(t=>el("span",null,t)))))}
+}]];
+
+function render(){
+  const t=$("#tabs");t.textContent="";
+  views.forEach(([n,count],i)=>{const b=el("button",null,n);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",i===tab);
+    const c=count&&count();if(c)add(b,el("span","badge",c));b.onclick=()=>{tab=i;render();scrollTo(0,0)};add(t,b)});
+  $("#asof").textContent=newest?"Data copied "+day(newest):"";
+  const v=$("#view");v.textContent="";views[tab][2](v);if(!v.children.length)add(v,el("p","empty","Nothing here."));
+}
+async function auth(type,body){
+  const r=await fetch(BASE+"/auth/v1/token?grant_type="+type,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.msg||"Sign in failed");
+  token=j.access_token;refresh=j.refresh_token;store.set("cc_refresh",refresh);
+}
+async function load(){
+  const next={};let last="";
+  for(let from=0;;from+=1000){
+    const r=await fetch(BASE+"/rest/v1/documents?select=collection,id,data,updated_at&order=collection,id&limit=1000&offset="+from,{headers:{apikey:KEY,Authorization:"Bearer "+token}});
+    if(!r.ok)throw new Error("Signed in, but the data could not be read ("+r.status+").");
+    const page=await r.json();
+    page.forEach(x=>{(next[x.collection]=next[x.collection]||[]).push({...x.data,_id:x.id});if(x.collection!=="site"&&String(x.updated_at)>last)last=String(x.updated_at)});
+    if(page.length<1000)break;
+  }
+  data=next;newest=last;
+}
+async function start(){await load();$("#login").hidden=true;$("#app").hidden=false;render()}
+function showLogin(msg){$("#app").hidden=true;$("#login").hidden=false;$("#err").textContent=msg||""}
+$("#login").onsubmit=async e=>{e.preventDefault();$("#err").textContent="";
+  try{await auth("password",{email:$("#email").value.trim(),password:$("#pass").value});$("#pass").value="";await start()}catch(x){showLogin(x.message)}};
+$("#out").onclick=()=>{store.del("cc_refresh");refresh=token=null;data={};$("#view").textContent="";showLogin()};
+$("#refresh").onclick=async()=>{try{await auth("refresh_token",{refresh_token:refresh});await start()}catch(x){showLogin(x.message)}};
+(async()=>{if(!refresh)return showLogin();try{await auth("refresh_token",{refresh_token:refresh});await start()}catch(x){showLogin()}})();
+</script></body></html>
