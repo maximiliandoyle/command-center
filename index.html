@@ -133,6 +133,9 @@ img.who{object-fit:cover;background:var(--tint);box-shadow:0 0 0 1px var(--line)
 .detail p{margin-top:12px;white-space:pre-line;color:var(--soft);max-width:66ch}
 .detail p.lead{color:var(--ink);font-size:15.5px}
 .steps{margin-top:12px;padding-left:20px;font-size:15px}.steps li{margin-top:7px}.steps li::marker{color:var(--accent)}
+.detail h4{margin:20px 0 0;font-size:13px;font-weight:600}.detail h4+.steps{margin-top:6px}
+.steps.context{font-size:14px;color:var(--faint)}
+.quote p{white-space:pre-wrap}
 .btn.quiet{box-shadow:none;color:var(--faint);margin-left:auto}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .quote{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--tint);box-shadow:inset 0 0 0 1px var(--line)}
@@ -605,22 +608,25 @@ function detailFor(key){
     const body=[el("h3",null,title),
       el("div",{class:"meta"},done?el("span",{class:"pill good"},x.status==="responded"?"Replied":x.status==="dismissed"?"Dismissed":"Done"):duePill(x.deadlineAt),x.who?el("span",{class:"pill person"},avatar(x.who,"mini"),x.who):null,x.createdAt?el("span",{class:"pill"},"Raised "+fmt(x.createdAt)):null),
       x.title?el("p",{class:"lead"},clean(x.summary)):rest?el("p",null,clean(x.what)):null,
+      x.title&&(x.steps||[]).length?el("h4",null,"What to do"):null,
       x.title&&(x.steps||[]).length?el("ul",{class:"steps"},x.steps.map(s=>el("li",null,clean(s)))):null,
-      x.title?el("details",null,el("summary",null,"Full background"),el("p",null,clean(x.what))):null, x.note?el("p",null,clean(x.note)):null,
+      (x.context||[]).length?el("h4",null,"Background"):null,
+      (x.context||[]).length?el("ul",{class:"steps context"},x.context.map(s=>el("li",null,clean(s)))):null,
+      (x.links||[]).filter(l=>/^https:/.test(l.url)).map(l=>el("p",null,el("a",{href:l.url,target:"_blank",rel:"noopener"},l.label||"Open link"))),
+      x.title?el("details",null,el("summary",null,"Original note"),el("p",null,clean(x.what))):null, x.note?el("p",null,clean(x.note)):null,
       x.response?el("div",{class:"quote"},el("small",null,"Your reply"),el("p",null,x.response)):null,
       x.comment?el("div",{class:"quote"},el("small",null,"Your comment"),el("p",null,x.comment)):null,
-      x.feedback?el("div",{class:"quote"},el("small",null,"Your feedback on this card"),el("p",null,x.feedback)):null,
+      x.feedback?el("div",{class:"quote"},el("small",null,"You told "+(x.who||"your agent")),el("p",null,x.feedback)):null,
       x.agentReply?el("div",{class:"quote"},el("small",null,(x.agentReplyBy||"Your agent")+" answered"),el("p",null,x.agentReply)):null];
     if(!done){
-      const t=el("textarea",{id:"reply",maxlength:"600",placeholder:"Reply or add a comment","aria-label":"Reply or comment",oninput:e=>{drafts[key]=e.target.value}});t.value=drafts[key]||"";
-      const send=async reply=>{const text=t.value.trim();if(!text){t.focus();return}
-        const patch=reply?{status:"responded",response:text,respondedAt:new Date().toISOString()}:{comment:text,commentAt:new Date().toISOString()};
-        delete drafts[key];const ok=reply?await act(task,patch,"Reply saved"):await act(task,patch,null);
-        if(!ok){drafts[key]=text;render()}else if(!reply)toast("Comment saved")};
-      t.onkeydown=e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))send(true)};
-      body.push(el("div",{class:"reply"},t,el("div",{class:"row2"},el("button",{type:"button",class:"btn",onclick:()=>send(true)},"Send reply"),el("button",{type:"button",class:"btn",onclick:()=>send(false)},"Save comment"),
-        el("button",{type:"button",class:"btn quiet",title:"Tell the agent how this card should have been written",onclick:async()=>{const text=t.value.trim();if(!text){t.placeholder="What should be different about this card?";t.focus();return}
-          delete drafts[key];if(await act(task,{feedback:text,feedbackAt:new Date().toISOString()},null))toast("Feedback saved. Your agent applies it at its next run.");else{drafts[key]=text;render()}}},"Feedback on this card"))));
+      const who=String(x.who||"your agent");
+      const t=el("textarea",{id:"reply",maxlength:"2000",placeholder:"Tell "+who+" what is missing, wrong or changed","aria-label":"Message to "+who,oninput:e=>{drafts[key]=e.target.value}});t.value=drafts[key]||"";
+      const send=async()=>{const text=t.value.trim();if(!text){t.focus();return}
+        delete drafts[key];
+        if(await act(task,{feedback:[x.feedback,text].filter(Boolean).join("\n"),feedbackAt:new Date().toISOString()},null))toast("Sent to "+who+". This card stays until you press Done.");
+        else{drafts[key]=text;render()}};
+      t.onkeydown=e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))send()};
+      body.push(el("div",{class:"reply"},t,el("div",{class:"row2"},el("button",{type:"button",class:"btn",onclick:send},"Send to "+who))));
     }
     const acts=done?[el("button",{type:"button",class:"btn",onclick:()=>complete(task)},"Reopen",el("kbd",null,"E"))]
       :[el("button",{type:"button",class:"btn primary",onclick:()=>complete(task)},"Done",el("kbd",null,"E")),el("button",{type:"button",class:"btn",onclick:()=>dismiss(task)},"Dismiss",el("kbd",null,"X"))];
