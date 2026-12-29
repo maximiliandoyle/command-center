@@ -150,7 +150,7 @@ const clean=t=>String(t==null?"":t).replace(/\s*\u2014\s*/g,"- ");
 // "Who/what - detail" becomes a short headline and a second line.
 function split(t){
   t=clean(t).trim().replace(/\s*\([^()]*@[^()]*\)/g,"");
-  const m=t.match(/^(.{6,90}?)(\s-\s|:\s|(?<!\b(?:Sr|Jr|Dr|Mr|Ms|St|vs|e\.g|i\.e|[A-Z]))\.\s|\n)([\s\S]+)$/);
+  const m=t.match(/^(.{6,90}?)(\s-\s|(?<!\b(?:RE|Re|FW|Fw|Fwd)):\s|(?<!\b(?:Sr|Jr|Dr|Mr|Ms|St|vs|e\.g|i\.e|[A-Z]))\.\s|\n)([\s\S]+)$/);
   if(m)return[m[1],m[3]];
   if(t.length<=90)return[t,""];
   const cut=t.slice(0,90).replace(/\s+\S*$/,"");return[cut+"…",t];
