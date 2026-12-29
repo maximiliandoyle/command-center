@@ -39,6 +39,11 @@ input:focus{outline:2px solid var(--accent);outline-offset:-1px}
 #login{max-width:360px;margin:14vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:var(--shadow)}
 #login .btn{width:100%}#err{color:var(--warn);margin-top:12px;font-size:13px}
 .empty{color:var(--faint);padding:12px 2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+textarea{width:100%;min-height:72px;margin-top:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:9px;background:var(--card);color:var(--text);font:inherit;resize:vertical}
+.btn.ghost.on{border-color:var(--accent);color:var(--accent);background:var(--accentsoft)}
+.btn:disabled{opacity:.6;cursor:default}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:9px;font-size:13px;max-width:90vw;z-index:9}
 </style></head><body>
 <form id="login" hidden>
 <h1>Command Center</h1><p class="meta" style="margin:4px 0 20px">Sign in to continue</p>
@@ -53,6 +58,7 @@ input:focus{outline:2px solid var(--accent);outline-offset:-1px}
 </div></div>
 <main class="wrap" id="view"></main>
 </div>
+<div id="toast" role="status" hidden></div>
 <script>
 const BASE="https://lnpzksvxfgazzuspmzxe.supabase.co", KEY="sb_publishable_Fy1xy1XPtJCb8T8w_TreOQ_OcR26bbZ";
 const $=s=>document.querySelector(s);
@@ -67,14 +73,70 @@ const newestFirst=k=>(a,b)=>String(b[k]||"").localeCompare(String(a[k]||""));
 const list=items=>{const u=el("ul");items.forEach(i=>add(u,add(el("li"),i)));return u};
 const para=t=>t?el("div","body",t):null;
 const chip=(t,k)=>t?el("span","chip"+(k?" "+k:""),t):null;
-function card(title,meta,more,right){
+const openKeys=new Set(), drafts={};
+let toastTimer;
+function toast(t){const n=$("#toast");n.textContent=t;n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{n.hidden=true},4000)}
+const resolved=s=>["handled","responded","dismissed"].includes(s);
+const btn=(label,fn,on)=>{const b=el("button","btn ghost"+(on?" on":""),label);b.type="button";b.onclick=async()=>{b.disabled=true;try{await fn()}finally{b.disabled=false}};return b};
+const where=(c,id)=>"collection=eq."+encodeURIComponent(c)+"&id=eq."+encodeURIComponent(id);
+async function api(path,opts={}){
+  const go=()=>fetch(BASE+"/rest/v1/"+path,{...opts,headers:{apikey:KEY,Authorization:"Bearer "+token,"Content-Type":"application/json",...(opts.headers||{})}});
+  let r=await go();
+  if(r.status===401){await auth("refresh_token",{refresh_token:refresh});r=await go()}
+  if(!r.ok)throw new Error("Request failed ("+r.status+")");
+  return r.json();
+}
+// Re-reads the row before writing, so a newer copy is never overwritten by a stale page.
+async function save(collection,id,change){
+  try{
+    const cur=await api("documents?select=data&"+where(collection,id));
+    if(!cur.length)throw new Error("That item no longer exists");
+    const now=new Date().toISOString(), next={...change(cur[0].data),webEditedAt:now};
+    const out=await api("documents?"+where(collection,id),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({data:next,updated_at:now})});
+    if(!out.length)throw new Error("Not allowed to save that");
+    const i=(data[collection]||[]).findIndex(x=>x._id===id);
+    if(i>=0)data[collection][i]={...next,_id:id};
+    render();toast("Saved");return true;
+  }catch(x){toast("Not saved - "+x.message);return false}
+}
+const stamp=status=>({status,resolvedAt:new Date().toISOString()});
+const reopen={status:"open",resolvedAt:null,note:null};
+function itemActions(x,apply){
+  const row=el("div","acts");
+  if(resolved(x.status))add(row,btn("Reopen",()=>apply(reopen)));
+  else add(row,btn("Done",()=>apply(stamp("handled"))),btn("Dismiss",()=>apply(stamp("dismissed"))));
+  return row;
+}
+function questionActions(q){
+  const box=el("div"), key="q:"+q._id, row=el("div","acts");
+  if(q.status!=="open")return add(box,add(row,btn("Reopen",()=>save("brain",q._id,d=>({...d,status:"open",loggedToWiki:false})))));
+  const choices=q.kind==="hypothesis"||q.kind==="criteria"?[["agree","Agree"],["disagree","Disagree"],["refine","Refine"],["unsure","Not sure"]]:[["answer","Answer"]];
+  const picked=(drafts[key]||{}).stance;
+  choices.forEach(([s,label])=>add(row,btn(label,()=>{drafts[key]={...drafts[key],stance:s};openKeys.add(key);render()},picked===s)));
+  add(row,btn("Skip",()=>save("brain",q._id,d=>({...d,status:"skipped",answeredAt:new Date().toISOString(),loggedToWiki:true}))));
+  add(box,row);
+  if(picked){
+    const t=el("textarea");t.maxLength=1500;t.value=drafts[key].text||"";
+    t.placeholder=picked==="refine"?"How would you sharpen it?":picked==="answer"?"Your answer":"Why? (optional)";
+    t.oninput=()=>{drafts[key].text=t.value};
+    add(box,t,add(el("div","acts"),btn("Save answer",async()=>{
+      const text=t.value.trim();
+      if((picked==="refine"||picked==="answer")&&!text){t.focus();return}
+      if(await save("brain",q._id,d=>({...d,status:"answered",stance:picked,response:text||null,answeredAt:new Date().toISOString(),loggedToWiki:false})))delete drafts[key];
+    })));
+  }
+  return box;
+}
+function card(title,meta,more,right,key){
   const has=more&&more.filter(Boolean).length;
   const c=el(has?"details":"div","card"), head=el(has?"summary":"div","row");
   add(head,add(el("div"),el("div","title",title),meta&&el("div","meta",meta)),right);
-  add(c,head,...(has?more:[])); return c;
+  add(c,head,...(has?more:[]));
+  if(has&&key){c.open=openKeys.has(key);c.ontoggle=()=>c.open?openKeys.add(key):openKeys.delete(key)}
+  return c;
 }
 const short=(t,n)=>{t=String(t||"");return t.length>n?t.slice(0,n).replace(/\s+\S*$/,"")+"…":t};
-const openItems=()=>rows("backlog").filter(x=>x.status==="open").sort((a,b)=>String(a.deadlineAt||"9").localeCompare(String(b.deadlineAt||"9")));
+const openItems=()=>rows("backlog").filter(x=>!resolved(x.status)).sort((a,b)=>String(a.deadlineAt||"9").localeCompare(String(b.deadlineAt||"9")));
 const openQs=()=>rows("brain").filter(x=>x.status==="open");
 const setup=()=>rows("site").find(x=>x._id==="setup")||{};
 
@@ -86,17 +148,22 @@ const views=[
   add(v,stats);
   const u=rows("updates").sort(newestFirst("timestamp"))[0];
   if(u){add(v,el("h2",null,"Latest update - "+day(u.timestamp)));
-    (u.items||[]).forEach(x=>{const open=!x.status||x.status==="open";
-      add(v,card(short(x.what,150),x.who,[String(x.what||"").length>150&&para(x.what),para(x.note),x.link&&x.link.url&&add(el("div","body"),link(x.link.url,x.link.label||"Open"))],chip(x.status,open?"accent":"")))});}
+    (u.items||[]).forEach(x=>{const open=!resolved(x.status), key="u:"+u._id+":"+x.id;
+      const apply=patch=>save("updates",u._id,d=>({...d,items:(d.items||[]).map(i=>i.id===x.id?{...i,...patch}:i)}));
+      add(v,card(short(x.what,150),x.who,[String(x.what||"").length>150&&para(x.what),para(x.note),x.link&&x.link.url&&add(el("div","body"),link(x.link.url,x.link.label||"Open")),x.id&&itemActions(x,apply)],chip(x.status,open?"accent":""),key))});}
   add(v,el("h2",null,"Open items"));
   openItems().forEach(x=>{const late=x.deadlineAt&&new Date(x.deadlineAt)<new Date();
-    add(v,card(short(x.what,130),x.who,[String(x.what||"").length>130&&para(x.what),para(x.note)],x.deadlineAt&&chip("Due "+day(x.deadlineAt),late?"warn":"")))});
+    add(v,card(short(x.what,130),x.who,[String(x.what||"").length>130&&para(x.what),para(x.note),itemActions(x,patch=>save("backlog",x._id,d=>({...d,...patch})))],x.deadlineAt&&chip("Due "+day(x.deadlineAt),late?"warn":""),"b:"+x._id))});
+  const done=rows("backlog").filter(x=>resolved(x.status)&&x.webEditedAt).sort(newestFirst("webEditedAt")).slice(0,10);
+  if(done.length){add(v,el("h2",null,"Recently cleared here"));
+    done.forEach(x=>add(v,card(short(x.what,130),x.who,[itemActions(x,patch=>save("backlog",x._id,d=>({...d,...patch})))],chip(x.status),"b:"+x._id)))}
 }],
 ["Questions",()=>openQs().length,v=>{
   const all=rows("brain");
+  if(!rows("site").some(x=>x._id==="sync"))add(v,el("p","empty","Answers are saved here. They do not reach the wiki until sync is switched on."));
   [["Waiting for you",all.filter(q=>q.status==="open")],["Answered",all.filter(q=>q.status!=="open").sort(newestFirst("answeredAt"))]].forEach(([label,g])=>{
     if(!g.length)return; add(v,el("h2",null,label));
-    g.forEach(q=>add(v,card(q.text,[q.askedBy,q.topic].filter(Boolean).join(" - "),[para(q.context),(q.response||q.stance)&&para("Your answer: "+[q.stance,q.response].filter(Boolean).join(" - ")),para(q.source&&"Source: "+q.source)],chip(q.status,q.status==="open"?"accent":""))));
+    g.forEach(q=>add(v,card(q.text,[q.askedBy,q.topic].filter(Boolean).join(" - "),[para(q.context),(q.response||q.stance)&&para("Your answer: "+[q.stance,q.response].filter(Boolean).join(" - ")),para(q.source&&"Source: "+q.source),questionActions(q)],chip(q.status,q.status==="open"?"accent":""),"q:"+q._id)));
   });
 }],
 ["Thesis Lab",null,v=>{
@@ -145,7 +212,7 @@ async function load(){
     const r=await fetch(BASE+"/rest/v1/documents?select=collection,id,data,updated_at&order=collection,id&limit=1000&offset="+from,{headers:{apikey:KEY,Authorization:"Bearer "+token}});
     if(!r.ok)throw new Error("Signed in, but the data could not be read ("+r.status+").");
     const page=await r.json();
-    page.forEach(x=>{(next[x.collection]=next[x.collection]||[]).push({...x.data,_id:x.id});if(x.collection!=="site"&&String(x.updated_at)>last)last=String(x.updated_at)});
+    page.forEach(x=>{(next[x.collection]=next[x.collection]||[]).push({...x.data,_id:x.id});if(x.collection!=="site"&&!x.data.webEditedAt&&String(x.updated_at)>last)last=String(x.updated_at)});
     if(page.length<1000)break;
   }
   data=next;newest=last;
