@@ -220,7 +220,7 @@ details{margin-top:14px;color:var(--soft)}summary{cursor:pointer;color:var(--acc
  @keyframes up{from{transform:translateY(60px);opacity:0}}
  .scrim{position:fixed;inset:0;background:rgba(8,10,14,.4);z-index:19}
  .acts{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.btn kbd{display:none}
- .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
+ .tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--faint);position:relative;padding:4px 0}
  .tabbar button svg{width:22px;height:22px}
  .tabbar button[aria-current=page]{color:var(--accent)}
@@ -230,6 +230,36 @@ details{margin-top:14px;color:var(--soft)}summary{cursor:pointer;color:var(--acc
 }
 @media(min-width:761px){.scrim{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* roadmap strip and Today focus */
+.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:14px}
+.stages button{display:flex;flex-direction:column;gap:2px;padding:12px 14px;background:var(--surface);min-width:0;transition:background .15s}
+.stages button:hover{background:var(--tint)}.stages button[aria-pressed=true]{background:var(--accentsoft)}
+.stages b{font-size:14px;font-weight:650}.stages small{font-size:12px;color:var(--faint)}
+.stages .track{display:block;height:4px;border-radius:4px;background:var(--line);margin:8px 0 4px;overflow:hidden}
+.stages .track i{display:block;height:100%;background:var(--good)}
+.stages em{font-style:normal;font-size:12px;color:var(--soft);font-weight:600}
+.focus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fcard{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);transition:border-color .15s,box-shadow .15s;min-width:0}
+.fcard:hover{border-color:var(--line2);box-shadow:0 10px 30px -18px rgba(13,17,23,.35)}
+.fcard.sel{border-color:var(--accent)}
+.ftop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ftext{display:flex;flex-direction:column;gap:6px;flex:1}
+.ftext b{font-size:15.5px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
+.ftext small{font-size:13px;color:var(--faint);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.facts{display:flex;gap:6px}
+.pill.need{background:var(--accentsoft);color:var(--accent)}
+.more-btn{margin-top:10px}
+@media(max-width:900px){.focus{grid-template-columns:1fr}.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.stages button:last-child{grid-column:1/-1}}
+@media(max-width:760px){.tabbar button span{font-size:10px}.row .pill.need{display:none}}
+
+/* wiki reading view */
+.md{max-width:72ch;margin-top:18px;overflow-wrap:anywhere}
+.md h2{display:block;font-size:24px;line-height:1.2;margin:0 0 14px;letter-spacing:-.02em}.md h3{font-size:17px;margin:26px 0 8px}.md h4{font-size:15px;margin:20px 0 6px}
+.md p{margin:0 0 12px;color:var(--soft)}.md ul{padding-left:20px;margin:0 0 14px;color:var(--soft)}.md li{margin:4px 0}
+.md strong{color:var(--ink)}.md code{background:var(--tint);border:1px solid var(--line);border-radius:5px;padding:0 4px;font-size:.9em}
+.md .wl{color:var(--accent);display:inline;padding:0}.md .wl:hover{text-decoration:underline}
+.md hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 </style></head><body>
 <div class="gate" id="gate" hidden><form id="login">
 <div class="mark"><i></i></div><h1>Command Center</h1><p class="lede">Sign in to continue</p>
@@ -285,6 +315,8 @@ const ICONS={
  follow:"M9 6h11M9 12h11M9 18h11M4 6l.5.5L6 5M4 12l.5.5L6 11M4 18l.5.5L6 17",
  questions:"M21 12a8 8 0 0 1-8 8H4l2.2-2.6A8 8 0 1 1 21 12zM10 9.6a2.1 2.1 0 1 1 2.8 2c-.6.3-.9.7-.9 1.400M12 15.6h0",
  scout:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
+ roadmap:"M4 6h9M8 12h10M5 18h8M17 4v4M4 4v4M21 10v4",
+ wiki:"M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6",
  system:"M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5",
  check:"M5 12.500 10 17l9-10",x:"M6 6l12 12M18 6 6 18",warn:"M12 8v5M12 16.500h0M12 3 2.500 20h19z",
  search:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
@@ -383,10 +415,12 @@ function backlogTask(x){return{key:"b:"+x._id,x,apply:patch=>save("backlog",x._i
 function updateTask(u,x){return{key:"u:"+u._id+":"+x.id,x,apply:patch=>save("updates",u._id,d=>({...d,items:(d.items||[]).map(i=>i.id===x.id?{...i,...patch}:i)}))}}
 const latestUpdate=()=>rows("updates").sort(newestFirst("timestamp"))[0]||{};
 const updateTasks=()=>{const u=latestUpdate();return(u.items||[]).filter(x=>x.id).map(x=>updateTask(u,x))};
-const followTasks=()=>rows("backlog").map(backlogTask);
+const followTasks=()=>rows("backlog").filter(x=>x.kind!=="job").map(backlogTask);
+const jobTasks=()=>rows("backlog").filter(x=>x.kind==="job").map(backlogTask).sort((a,b)=>(a.x.order??99)-(b.x.order??99)||String(a.x.title).localeCompare(String(b.x.title)));
+const openJobs=()=>jobTasks().filter(t=>!resolved(t.x.status));
 const openFollow=()=>followTasks().filter(t=>!resolved(t.x.status)).sort((a,b)=>String(a.x.deadlineAt||"9").localeCompare(String(b.x.deadlineAt||"9")));
 const openQs=()=>rows("brain").filter(x=>x.status==="open");
-const findTask=key=>[...followTasks(),...updateTasks()].find(t=>t.key===key);
+const findTask=key=>[...followTasks(),...jobTasks(),...updateTasks()].find(t=>t.key===key);
 
 // Change a task, animate its row away, and offer an exact undo.
 async function act(task,patch,message){
@@ -404,7 +438,7 @@ async function act(task,patch,message){
   return ok;
 }
 const stamp=status=>({status,resolvedAt:new Date().toISOString()});
-const complete=t=>resolved(t.x.status)?act(t,{status:"open",resolvedAt:null,note:null},"Reopened"):act(t,stamp("handled"),"Marked done");
+const complete=t=>resolved(t.x.status)?act(t,{status:t.x.kind==="job"?"planned":"open",resolvedAt:null,note:null},"Reopened"):act(t,stamp("handled"),"Marked done");
 const dismiss=t=>resolved(t.x.status)?null:act(t,stamp("dismissed"),"Dismissed");
 
 function swipe(face,row,task){
@@ -426,7 +460,7 @@ function taskRow(task){
   const second=x.response?"You replied: "+x.response:x.comment?"Your note: "+x.comment:rest;
   const face=el("div",{class:"face"},check,
     el("button",{type:"button",class:"open",onclick:()=>select(key)},el("b",null,title),second?el("small",null,clean(second)):null),
-    el("div",{class:"side"},!done&&duePill(x.deadlineAt),avatar(x.who)));
+    el("div",{class:"side"},!done&&duePill(x.deadlineAt),!done&&x.kind==="job"&&x.need!=="claude"?el("span",{class:"pill need"},x.need==="you"?"You":"You and Claude"):null,avatar(x.who)));
   const row=el("div",{class:"row"+(done?" done":"")+(ui.sel===key?" sel":""),"data-key":key},
     el("div",{class:"under"},el("span",null,"Done"),el("span",null,"Dismiss")),face);
   swipe(face,row,task);return row;
@@ -478,9 +512,23 @@ function viewToday(v){
     stat(week.length,"due this week",()=>nav("follow")),
     stat(q,q===1?"question for you":"questions for you",()=>nav("questions")),
     stat(found.length,"in the review queue",()=>{ui.filter.coStatus="queued";nav("scout")})));
+  const rank=t=>{const n=daysTo(t.x.deadlineAt);return n==null?999:n>=0?n:n>=-3?2.5-n/10:20-n};
+  const first=open.filter(t=>t.x.deadlineAt).sort((a,b)=>rank(a)-rank(b)).slice(0,3);
+  if(first.length)v.append(h2("Do these first"),el("div",{class:"focus"},first.map(t=>{const [title,rest]=heading(t.x);
+    return el("div",{class:"fcard"+(ui.sel===t.key?" sel":""),"data-key":t.key},
+      el("div",{class:"ftop"},avatar(t.x.who),duePill(t.x.deadlineAt)),
+      el("button",{type:"button",class:"ftext",onclick:()=>select(t.key)},el("b",null,title),el("small",null,clean(rest))),
+      el("div",{class:"facts"},el("button",{type:"button",class:"btn",onclick:()=>complete(t)},"Done"),el("button",{type:"button",class:"btn",onclick:()=>select(t.key)},"Open")));
+  })));
+  const soon=openJobs().filter(t=>t.x.stage==="now"&&t.x.need!=="claude");
+  if(soon.length)v.append(h2("Setup jobs waiting on you",soon.length),list(soon.map(taskRow)));
+  v.append(h2("Roadmap"),stageStrip(null,id=>{ui.filter.stage=id;nav("roadmap")}));
+  v.append(h2("Due dates"));
   const b=board(open);v.append(b.node);
   if(b.picked){v.append(h2(ui.day==="late"?"Overdue":ui.day==="later"?"Later or no date":"Due "+fmt(new Date(today().getTime()+ui.day*864e5+36e5)),b.picked.length),list(b.picked.map(taskRow),"Clear","Nothing is due that day."))}
-  v.append(h2("From the latest update",live.length||null),list(live.map(taskRow),"All dealt with","Nothing left from the latest update."));
+  const short6=ui.filter.allUpdate?live:live.slice(0,6);
+  v.append(h2("From the latest update",live.length||null),list(short6.map(taskRow),"All dealt with","Nothing left from the latest update."));
+  if(live.length>6)v.append(el("button",{type:"button",class:"btn more-btn",onclick:()=>{ui.filter.allUpdate=!ui.filter.allUpdate;render()}},ui.filter.allUpdate?"Show fewer":"Show all "+live.length));
   const done=items.filter(t=>resolved(t.x.status));
   if(done.length){
     v.append(el("h2",null,el("button",{type:"button",class:"btn","aria-expanded":String(!!ui.filter.cleared),onclick:()=>{ui.filter.cleared=!ui.filter.cleared;render()}},(ui.filter.cleared?"Hide":"Show")+" "+done.length+" cleared")));
@@ -508,6 +556,35 @@ function viewFollow(v){
   paint();
   const done=followTasks().filter(t=>resolved(t.x.status)&&t.x.webEditedAt).sort((a,b)=>String(b.x.webEditedAt).localeCompare(String(a.x.webEditedAt))).slice(0,8);
   if(done.length)v.append(h2("Recently cleared here"),list(done.map(taskRow)));
+}
+
+/* ---------- Roadmap ---------- */
+const STAGES=[["now","This week","Before 3 January"],["s2","Stage 2","Early January"],["s3","Stage 3","January"],["s4","Stage 4","Late January on"],["idea","Ideas","Not scheduled"]];
+function stageStrip(current,go){
+  const all=jobTasks();
+  return el("div",{class:"stages"},STAGES.map(([id,name,when])=>{
+    const mine=all.filter(t=>t.x.stage===id), done=mine.filter(t=>resolved(t.x.status)).length, left=mine.length-done;
+    return el("button",{type:"button","aria-pressed":String(current===id),onclick:()=>go(id)},
+      el("b",null,name),el("small",null,when),el("span",{class:"track"},el("i",{style:"width:"+(mine.length?done/mine.length*100:0)+"%"})),
+      el("em",null,left?left+" to do":"All done"));
+  }));
+}
+function viewRoadmap(v){
+  const all=jobTasks(), open=all.filter(t=>!resolved(t.x.status)), mine=open.filter(t=>t.x.need!=="claude");
+  v.append(...head("Roadmap",plural(open.length,"job")+" still to do. "+mine.length+" need something from you."));
+  const stage=ui.filter.stage||"all";
+  v.append(stageStrip(stage,id=>{ui.filter.stage=stage===id?"all":id;ui.sel=null;render()}));
+  const f=seg("need",[["all","All jobs"],["you","Needs you"],["claude","Claude can do"]]);
+  v.append(el("div",{class:"bar"},f.node));
+  const keep=t=>f.cur==="all"||(f.cur==="you"?t.x.need!=="claude":t.x.need==="claude");
+  let any=false;
+  STAGES.filter(s=>stage==="all"||s[0]===stage).forEach(([id,name,when])=>{
+    const g=open.filter(t=>t.x.stage===id&&keep(t));if(!g.length)return;any=true;
+    v.append(h2(name+", "+when.charAt(0).toLowerCase()+when.slice(1),g.length),list(g.map(taskRow)));
+  });
+  if(!any)v.append(el("div",{style:"margin-top:24px"},empty("Nothing here","Try another stage or filter.")));
+  const done=all.filter(t=>resolved(t.x.status));
+  if(done.length)v.append(h2("Done",done.length),list(done.map(taskRow)));
 }
 
 /* ---------- Questions: one at a time ---------- */
@@ -587,11 +664,56 @@ function health(v){
   v.append(h2("Recent runs"),list(runs.map(r=>plainRow("r:"+r._id,null,clean(r.headline||r.status),String(r.agent||"").replace(/_/g," "),[fmt(r.startedAt)])),"No runs yet"));
 }
 
+/* ---------- Wiki: a read-only copy; GitHub stays the master ---------- */
+const wikiName=x=>clean(x.title||x._id.replace(/\.md$/,""));
+const wikiHas=slug=>rows("wiki").find(x=>x._id===slug+".md"||x._id.endsWith("/"+slug+".md"));
+function inline(text){
+  return clean(text).split(/(\*\*[^*]+\*\*|\[\[[^\]]+\]\]|\[[^\]]+\]\(https:[^)\s]+\)|`[^`]+`)/).map(s=>{
+    let m;
+    if((m=s.match(/^\*\*(.+)\*\*$/)))return el("strong",null,inline(m[1]));
+    if((m=s.match(/^`(.+)`$/)))return el("code",null,m[1]);
+    if((m=s.match(/^\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]$/))){const page=wikiHas(m[1].trim()),label=m[2]||m[1];return page?el("button",{type:"button",class:"wl",onclick:()=>openWiki(page._id)},label):label}
+    if((m=s.match(/^\[([^\]]+)\]\((https:[^)\s]+)\)$/)))return link(m[2],m[1]);
+    return s;
+  });
+}
+function markdown(src){
+  const out=[];let ul=null,para=[];
+  const flush=()=>{if(para.length){out.push(el("p",null,inline(para.join(" "))));para=[]}};
+  for(const line of String(src).replace(/^---\n[\s\S]*?\n---\n/,"").split("\n")){
+    let m;
+    if((m=line.match(/^(#{1,4})\s+(.*)$/))){flush();ul=null;out.push(el("h"+Math.min(4,m[1].length+1),null,inline(m[2])))}
+    else if((m=line.match(/^(\s*)(?:[-*]|\d+\.)\s+(.*)$/))){flush();if(!ul){ul=el("ul",null);out.push(ul)}ul.append(el("li",{style:m[1].length?"margin-left:"+Math.min(3,Math.ceil(m[1].length/2))*18+"px":null},inline(m[2])))}
+    else if(/^\s*(-{3,}|\*{3,})\s*$/.test(line)){flush();ul=null;out.push(el("hr",null))}
+    else if(!line.trim()){flush();ul=null}
+    else{ul=null;para.push(line.trim())}
+  }
+  flush();return out;
+}
+function viewWiki(v){
+  const all=rows("wiki"), page=all.find(x=>x._id===ui.wiki);
+  if(page){
+    v.append(el("button",{type:"button",class:"btn",onclick:()=>{ui.wiki=null;render()}},"All pages"),
+      el("article",{class:"md"},wikiBody[page._id]==null?el("p",null,"Opening..."):markdown(wikiBody[page._id])));
+    return;
+  }
+  const stamp=all.map(x=>x.copiedAt).sort().pop();
+  v.append(...head("Wiki",plural(all.length,"page")+". A read-only copy"+(stamp?", made "+fmt(stamp):"")+". To change something, tell your agents to add it to the wiki.").filter(Boolean));
+  const box=el("div",{style:"margin-top:14px"});
+  const pinned=["thesis.md","portfolio.md","deal-sourcing.md","lp-objections.md","index.md"];
+  const paint=()=>{const q=ui.q.toLowerCase();
+    const shown=all.filter(x=>!q||(wikiName(x)+" "+x._id).toLowerCase().includes(q)).sort((a,b)=>((pinned.indexOf(a._id)+1)||99)-((pinned.indexOf(b._id)+1)||99)||wikiName(a).localeCompare(wikiName(b)));
+    box.replaceChildren(list(shown.map(x=>plainRow("w:"+x._id,null,wikiName(x),null,[])),"No matches","Try a different name."));
+    box.querySelectorAll(".row").forEach(r=>{r.querySelector(".open").onclick=()=>openWiki(r.dataset.key.slice(2))})};
+  v.append(el("div",{class:"bar"},el("input",{type:"search",class:"search",placeholder:"Find a page","aria-label":"Find a wiki page",value:ui.q,oninput:e=>{ui.q=e.target.value;paint()}})),box);paint();
+}
+
 /* ---------- System ---------- */
 function viewSystem(v){
   const s=rows("site").find(x=>x._id==="setup")||{};
   v.append(...head("System","What is running and what is left."));
   const kv=(a,b,url)=>el("div",{class:"kv"},url?el("div",null,link(url,a)):el("div",null,a),el("div",null,b));
+  if(s.bots)v.append(h2("Grok Bots"),...s.bots.map(b=>kv(el("b",null,b.name),b.state)));
   if(s.open)v.append(h2("Worth knowing"),...s.open.map(t=>kv(clean(t),"")));
   if(s.jobs)v.append(h2("Grok jobs"),...s.jobs.map(j=>kv(j.name,[j.verdict,j.when].filter(Boolean).join(", "),j.url)));
   if(s.agents)v.append(h2("Agents"),...s.agents.map(a=>kv(el("span",{class:"person"},avatar(a.name),a.name),a.role)));
@@ -606,14 +728,14 @@ function detailFor(key){
     const task=findTask(key);if(!task)return null;
     const x=task.x, done=resolved(x.status), [title,rest]=heading(x);
     const body=[el("h3",null,title),
-      el("div",{class:"meta"},done?el("span",{class:"pill good"},x.status==="responded"?"Replied":x.status==="dismissed"?"Dismissed":"Done"):duePill(x.deadlineAt),x.who?el("span",{class:"pill person"},avatar(x.who,"mini"),x.who):null,x.createdAt?el("span",{class:"pill"},"Raised "+fmt(x.createdAt)):null),
+      el("div",{class:"meta"},done?el("span",{class:"pill good"},x.status==="responded"?"Replied":x.status==="dismissed"?"Dismissed":"Done"):duePill(x.deadlineAt),x.who?el("span",{class:"pill person"},avatar(x.who,"mini"),x.who):null,x.createdAt&&x.kind!=="job"?el("span",{class:"pill"},"Raised "+fmt(x.createdAt)):null),
       x.title?el("p",{class:"lead"},clean(x.summary)):rest?el("p",null,clean(x.what)):null,
       x.title&&(x.steps||[]).length?el("h4",null,"What to do"):null,
       x.title&&(x.steps||[]).length?el("ul",{class:"steps"},x.steps.map(s=>el("li",null,clean(s)))):null,
       (x.context||[]).length?el("h4",null,"Background"):null,
       (x.context||[]).length?el("ul",{class:"steps context"},x.context.map(s=>el("li",null,clean(s)))):null,
       (x.links||[]).filter(l=>/^https:/.test(l.url)).map(l=>el("p",null,el("a",{href:l.url,target:"_blank",rel:"noopener"},l.label||"Open link"))),
-      x.title?el("details",null,el("summary",null,"Original note"),el("p",null,clean(x.what))):null, x.note?el("p",null,clean(x.note)):null,
+      x.title&&x.kind!=="job"?el("details",null,el("summary",null,"Original note"),el("p",null,clean(x.what))):null, x.note?el("p",null,clean(x.note)):null,
       x.response?el("div",{class:"quote"},el("small",null,"Your reply"),el("p",null,x.response)):null,
       x.comment?el("div",{class:"quote"},el("small",null,"Your comment"),el("p",null,x.comment)):null,
       x.feedback?el("div",{class:"quote"},el("small",null,"You told "+(x.who||"your agent")),el("p",null,x.feedback)):null,
@@ -631,7 +753,7 @@ function detailFor(key){
     const acts=done?[el("button",{type:"button",class:"btn",onclick:()=>complete(task)},"Reopen",el("kbd",null,"E"))]
       :[el("button",{type:"button",class:"btn primary",onclick:()=>complete(task)},"Done",el("kbd",null,"E")),el("button",{type:"button",class:"btn",onclick:()=>dismiss(task)},"Dismiss",el("kbd",null,"X"))];
     if(x.link&&safe(x.link.url))acts.push(link(x.link.url,x.link.label||"Open","btn"));
-    return{label:"Follow-up",body,acts};
+    return{label:x.kind==="job"?"Roadmap job":"Follow-up",body,acts};
   }
   if(kind==="q"){
     const q=rows("brain").find(x=>"q:"+x._id===key);if(!q||q.status==="open")return null;
@@ -665,16 +787,18 @@ function detailFor(key){
 function closeDetail(){ui.sel=null;render()}
 
 /* ---------- shell ---------- */
-const VIEWS=[["today","Today",viewToday,()=>null],["follow","Follow-ups",viewFollow,()=>openFollow().length],["questions","Questions",viewQuestions,()=>openQs().length],
-  ["scout","Scouting",viewScout,()=>rows("lab_candidates").filter(x=>x.status==="queued").length],["system","System",viewSystem,()=>null]];
+const VIEWS=[["today","Today",viewToday,()=>null],["follow","Follow-ups",viewFollow,()=>openFollow().length],["roadmap","Roadmap",viewRoadmap,()=>openJobs().length],
+  ["questions","Questions",viewQuestions,()=>openQs().length],
+  ["scout","Scouting",viewScout,()=>rows("lab_candidates").filter(x=>x.status==="queued").length],["wiki","Wiki",viewWiki,()=>null],["system","System",viewSystem,()=>null]];
 function nav(id){if(ui.view!==id){ui.q="";ui.sel=null;ui.enter=true}ui.view=id;store.set("cc_view",id);try{history.replaceState(null,"","#"+id)}catch(e){}render();scrollTo(0,0)}
+const shownViews=()=>VIEWS.filter(x=>x[0]!=="wiki"||rows("wiki").length);
 let painted="";
 function render(){
   if($("#app").hidden)return;
-  const buttons=()=>VIEWS.map(([id,label,,count])=>el("button",{type:"button","aria-current":ui.view===id?"page":null,onclick:()=>nav(id)},icon(id),el("span",null,label),count()?el("b",null,count()):null));
+  const buttons=()=>shownViews().map(([id,label,,count])=>el("button",{type:"button","aria-current":ui.view===id?"page":null,onclick:()=>nav(id)},icon(id),el("span",null,label),count()?el("b",null,count()):null));
   $("#nav").replaceChildren(...buttons());$("#tabbar").replaceChildren(...buttons());
   $("#asof").textContent=loadedAt?"Synced "+new Date(loadedAt).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"";
-  const col=$("#view"), sheet=$("#sheet"), view=VIEWS.find(x=>x[0]===ui.view)||VIEWS[0];
+  const col=$("#view"), sheet=$("#sheet"), view=shownViews().find(x=>x[0]===ui.view)||VIEWS[0];
   const focused=document.activeElement, keep=focused&&focused.classList.contains("search")?focused.selectionStart:null;
   const scrollX=col.querySelector(".board"), sx=scrollX?scrollX.scrollLeft:0;
   const panel=$("#detail"), py=panel.querySelector(".body"), sy=py&&!ui.selFresh?py.scrollTop:0;
@@ -682,7 +806,7 @@ function render(){
   if(keep!=null){const s=col.querySelector(".search");if(s){s.focus();s.setSelectionRange(keep,keep)}}
   const b=col.querySelector(".board");if(b)b.scrollLeft=sx;
   // On wide screens the panel always shows something when there is something to show.
-  const wide=matchMedia("(min-width:1181px)").matches, splitView=wide&&["today","follow","scout"].includes(ui.view);
+  const wide=matchMedia("(min-width:1181px)").matches, splitView=wide&&["follow","scout","roadmap"].includes(ui.view);
   let d=detailFor(ui.sel);
   if(!d&&splitView){const first=col.querySelector(".row");if(first){ui.sel=first.dataset.key;first.classList.add("sel");d=detailFor(ui.sel);ui.selFresh=true}}
   if(!d)ui.sel=null;
@@ -702,9 +826,11 @@ let pal=null;
 function closeOverlay(){$("#overlay").replaceChildren();pal=null}
 function openPalette(){
   const entries=[
-    ...VIEWS.map(([id,label])=>({t:label,k:"Go to",run:()=>nav(id)})),
+    ...shownViews().map(([id,label])=>({t:label,k:"Go to",run:()=>nav(id)})),
     {t:"Switch light or dark",k:"Action",run:toggleTheme},{t:"Refresh data",k:"Action",run:reload},{t:"Open the review queue",k:"Link",run:()=>window.open(QUEUE,"_blank","noopener")},
     ...openFollow().map(t=>({t:heading(t.x)[0],k:"Follow-up",s:[t.x.title,t.x.what].join(" "),run:()=>{ui.filter.owner="all";nav("follow");select(t.key)}})),
+    ...rows("wiki").map(x=>({t:wikiName(x),k:"Wiki",s:x._id,run:()=>{nav("wiki");openWiki(x._id)}})),
+    ...openJobs().map(t=>({t:heading(t.x)[0],k:"Job",s:[t.x.title,t.x.summary].join(" "),run:()=>{ui.filter.stage="all";ui.filter.need="all";nav("roadmap");select(t.key)}})),
     ...rows("lab_candidates").map(c=>({t:c.name||c._id,k:c.kind==="founder"?"Founder":"Company",s:[c.company,c.oneLiner,c.location].join(" "),run:()=>{ui.filter.scoutTab=c.kind==="founder"?"founders":"companies";ui.filter.coStatus=c.status;nav("scout");select("c:"+c._id)}})),
     ...rows("brain").map(q=>({t:split(q.text)[0],k:"Question",s:q.text,run:()=>{nav("questions");if(q.status==="open"){ui.qi=Math.max(0,openQs().findIndex(x=>x._id===q._id));render()}else select("q:"+q._id)}}))];
   let shown=[], at=0;
@@ -720,7 +846,7 @@ function openPalette(){
   pal=true;paint("");input.focus();
 }
 function openHelp(){
-  const k=[["Search everything","Ctrl K or /"],["Move down or up","J K"],["Done or reopen","E"],["Dismiss","X"],["Reply","R"],["Undo","Z"],["Switch section","1 to 5"],["Close","Esc"]];
+  const k=[["Search everything","Ctrl K or /"],["Move down or up","J K"],["Done or reopen","E"],["Dismiss","X"],["Reply","R"],["Undo","Z"],["Switch section","1 to 7"],["Close","Esc"]];
   $("#overlay").replaceChildren(el("div",{class:"veil",onclick:closeOverlay},el("div",{class:"help",role:"dialog"},el("h3",null,"Keyboard shortcuts"),k.map(([a,b])=>el("div",null,el("span",null,a),el("kbd",null,b))))));
   pal=true;
 }
@@ -732,7 +858,7 @@ document.addEventListener("keydown",e=>{
   const k=e.key.toLowerCase();
   if(k==="/"){e.preventDefault();openPalette()}
   else if(k==="?")openHelp();
-  else if(k>="1"&&k<="5")nav(VIEWS[+k-1][0]);
+  else if(k>="1"&&+k<=shownViews().length)nav(shownViews()[+k-1][0]);
   else if(k==="z"&&lastUndo)lastUndo();
   else if(ui.view==="questions"){
     const q=currentQ();if(!q)return;
@@ -756,11 +882,24 @@ dark.addEventListener("change",applyTheme);applyTheme();
 async function load(){
   const next={};let last="";
   for(let from=0;;from+=1000){
-    const page=await api("documents?select=collection,id,data,updated_at&order=collection,id&limit=1000&offset="+from);
+    const page=await api("documents?select=collection,id,data,updated_at&collection=neq.wiki&order=collection,id&limit=1000&offset="+from);
     page.forEach(x=>{(next[x.collection]=next[x.collection]||[]).push({...x.data,_id:x.id});if(String(x.updated_at)>last)last=String(x.updated_at)});
     if(page.length<1000)break;
   }
+  await loadWiki(next);
   data=next;newest=last;loadedAt=Date.now();
+}
+async function loadWiki(next){
+  try{next.wiki=(await api("documents?select=id,title:data->>title,copiedAt:data->>copiedAt&collection=eq.wiki&order=id&limit=1000")).map(x=>({_id:x.id,title:x.title,copiedAt:x.copiedAt}))}catch(e){next.wiki=data.wiki||[]}
+}
+const wikiBody={};
+async function openWiki(id){
+  ui.wiki=id;render();scrollTo(0,0);
+  if(wikiBody[id]==null){
+    try{const r=await api("documents?select=body:data->>body&"+where("wiki",id));wikiBody[id]=r.length?r[0].body:"This page is no longer in the copy."}
+    catch(e){toast("Could not open the page");ui.wiki=null}
+    render();
+  }
 }
 async function reload(){
   const spin=document.querySelectorAll("[data-sync]");spin.forEach(b=>b.classList.add("spin"));
