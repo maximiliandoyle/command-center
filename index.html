@@ -720,6 +720,27 @@ function viewSystem(v){
   if(s.apps)v.append(h2("Connected to Grok"),kv(s.apps.join(", "),""));
 }
 
+// After a message, look for the agent's rewrite every 10 seconds for 5 minutes and show it when it lands.
+const watching=new Set();
+function watchReply(id){
+  if(watching.has(id))return;watching.add(id);
+  const stamp=x=>String(x&&(x.rewrittenAt||"")+"|"+(x.agentReply||""));
+  let was=null,n=0;
+  const tick=async()=>{
+    if(!token||++n>30){watching.delete(id);return}
+    try{const r=await api("documents?select=data&"+where("backlog",id));
+      const now=r.length?stamp(r[0].data):null;
+      if(was===null)was=stamp(findTask("b:"+id)?findTask("b:"+id).x:{});
+      if(now!==null&&now!==was){
+        if(/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)||pal){n--}
+        else{watching.delete(id);await reload();toast("Updated by your agent");return}
+      }
+    }catch(e){}
+    setTimeout(tick,10000);
+  };
+  setTimeout(tick,10000);
+}
+
 /* ---------- detail panel ---------- */
 function detailFor(key){
   if(!key)return null;
@@ -745,7 +766,7 @@ function detailFor(key){
       const t=el("textarea",{id:"reply",maxlength:"2000",placeholder:"Tell "+who+" what is missing, wrong or changed","aria-label":"Message to "+who,oninput:e=>{drafts[key]=e.target.value}});t.value=drafts[key]||"";
       const send=async()=>{const text=t.value.trim();if(!text){t.focus();return}
         delete drafts[key];
-        if(await act(task,{feedback:[x.feedback,text].filter(Boolean).join("\n"),feedbackAt:new Date().toISOString()},null))toast("Sent to "+who+". This card stays until you press Done.");
+        if(await act(task,{feedback:[x.feedback,text].filter(Boolean).join("\n"),feedbackAt:new Date().toISOString()},null)){toast("Sent to "+who+". This card stays until you press Done.");watchReply(task.x._id)}
         else{drafts[key]=text;render()}};
       t.onkeydown=e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))send()};
       body.push(el("div",{class:"reply"},t,el("div",{class:"row2"},el("button",{type:"button",class:"btn",onclick:send},"Send to "+who))));
