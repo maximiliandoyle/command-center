@@ -743,12 +743,12 @@ function watchReply(id){
   setTimeout(tick,10000);
 }
 
-// Ask Jordan to save an email draft in Outlook. Nothing is ever sent from here.
+// Ask Sasha to save an email draft in Outlook. Nothing is ever sent from here.
 function draftBlock(task){
   const x=task.x, asked=x.botAction==="draft"&&x.botRequestAt&&(!x.draftAt||Date.parse(x.draftAt)<Date.parse(x.botRequestAt));
   const waiting=asked&&Date.now()-Date.parse(x.botRequestAt)<600000, ready=!asked&&x.draftAt&&!x.draftError;
   const ask=async()=>{
-    if(await act(task,{botAction:"draft",botRequest:"Create an Outlook draft for this follow-up. Do not send it.",botRequestAt:new Date().toISOString(),draftError:null},null)){toast("Asked Jordan for a draft");watchReply(task.x._id)}};
+    if(await act(task,{botAction:"draft",botRequest:"Create an Outlook draft for this follow-up. Do not send it.",botRequestAt:new Date().toISOString(),draftError:null},null)){toast("Asked Sasha for a draft");watchReply(task.x._id)}};
   const attach=(x.attachmentsNeeded||[]).filter(Boolean);
   if(waiting)watchReply(x._id);
   return el("div",{class:"draft"},
@@ -757,9 +757,9 @@ function draftBlock(task){
       x.draftTo?el("p",{class:"faint"},"To "+x.draftTo):null,
       attach.length?el("p",{class:"attach"},"Attach before sending: "+attach.map(clean).join(", ")):null):null,
     x.draftError&&!asked?el("div",{class:"quote"},el("small",null,"No draft yet"),el("p",null,clean(x.draftError))):null,
-    asked&&!waiting?el("p",{class:"faint"},"No draft after 10 minutes. You can ask again."):null,
+    asked&&!waiting?el("p",{class:"faint"},"No draft after 10 minutes. Check that Sasha is connected, then ask again."):null,
     el("div",{class:"row2"},
-      el("button",{type:"button",class:"btn"+(ready?"":" primary"),disabled:waiting?"":null,onclick:ask},waiting?"Writing the draft...":ready?"Draft again":"Create draft"),
+      el("button",{type:"button",class:"btn"+(ready?"":" primary"),disabled:waiting?"":null,onclick:ask},waiting?"Sasha is writing...":ready?"Draft again":"Create draft"),
       ready?link("https://outlook.office.com/mail/drafts","Open Outlook drafts","btn primary"):null));
 }
 
