@@ -260,6 +260,8 @@ details{margin-top:14px;color:var(--soft)}summary{cursor:pointer;color:var(--acc
 .md strong{color:var(--ink)}.md code{background:var(--tint);border:1px solid var(--line);border-radius:5px;padding:0 4px;font-size:.9em}
 .md .wl{color:var(--accent);display:inline;padding:0}.md .wl:hover{text-decoration:underline}
 .md hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+
+.draft{margin-top:16px}.draft .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.draft .faint{color:var(--faint);font-size:13px}.draft .attach{color:var(--soon);font-weight:600}
 </style></head><body>
 <div class="gate" id="gate" hidden><form id="login">
 <div class="mark"><i></i></div><h1>Command Center</h1><p class="lede">Sign in to continue</p>
@@ -460,7 +462,7 @@ function taskRow(task){
   const second=x.response?"You replied: "+x.response:x.comment?"Your note: "+x.comment:rest;
   const face=el("div",{class:"face"},check,
     el("button",{type:"button",class:"open",onclick:()=>select(key)},el("b",null,title),second?el("small",null,clean(second)):null),
-    el("div",{class:"side"},!done&&duePill(x.deadlineAt),!done&&x.kind==="job"&&x.need!=="claude"?el("span",{class:"pill need"},x.need==="you"?"You":"You and Claude"):null,avatar(x.who)));
+    el("div",{class:"side"},!done&&duePill(x.deadlineAt),!done&&x.draftAt&&!x.draftError?el("span",{class:"pill good"},"Draft ready"):null,!done&&x.kind==="job"&&x.need!=="claude"?el("span",{class:"pill need"},x.need==="you"?"You":"You and Claude"):null,avatar(x.who)));
   const row=el("div",{class:"row"+(done?" done":"")+(ui.sel===key?" sel":""),"data-key":key},
     el("div",{class:"under"},el("span",null,"Done"),el("span",null,"Dismiss")),face);
   swipe(face,row,task);return row;
@@ -724,7 +726,7 @@ function viewSystem(v){
 const watching=new Set();
 function watchReply(id){
   if(watching.has(id))return;watching.add(id);
-  const stamp=x=>String(x&&(x.rewrittenAt||"")+"|"+(x.agentReply||""));
+  const stamp=x=>String(x&&(x.rewrittenAt||"")+"|"+(x.agentReply||"")+"|"+(x.draftAt||""));
   let was=null,n=0;
   const tick=async()=>{
     if(!token||++n>30){watching.delete(id);return}
@@ -739,6 +741,26 @@ function watchReply(id){
     setTimeout(tick,10000);
   };
   setTimeout(tick,10000);
+}
+
+// Ask Jordan to save an email draft in Outlook. Nothing is ever sent from here.
+function draftBlock(task){
+  const x=task.x, asked=x.botAction==="draft"&&x.botRequestAt&&(!x.draftAt||Date.parse(x.draftAt)<Date.parse(x.botRequestAt));
+  const waiting=asked&&Date.now()-Date.parse(x.botRequestAt)<600000, ready=!asked&&x.draftAt&&!x.draftError;
+  const ask=async()=>{
+    if(await act(task,{botAction:"draft",botRequest:"Create an Outlook draft for this follow-up. Do not send it.",botRequestAt:new Date().toISOString(),draftError:null},null)){toast("Asked Jordan for a draft");watchReply(task.x._id)}};
+  const attach=(x.attachmentsNeeded||[]).filter(Boolean);
+  if(waiting)watchReply(x._id);
+  return el("div",{class:"draft"},
+    ready?el("div",{class:"quote"},el("small",null,"Draft saved in Outlook"),
+      x.draftSubject?el("p",null,clean(x.draftSubject)):null,
+      x.draftTo?el("p",{class:"faint"},"To "+x.draftTo):null,
+      attach.length?el("p",{class:"attach"},"Attach before sending: "+attach.map(clean).join(", ")):null):null,
+    x.draftError&&!asked?el("div",{class:"quote"},el("small",null,"No draft yet"),el("p",null,clean(x.draftError))):null,
+    asked&&!waiting?el("p",{class:"faint"},"No draft after 10 minutes. You can ask again."):null,
+    el("div",{class:"row2"},
+      el("button",{type:"button",class:"btn"+(ready?"":" primary"),disabled:waiting?"":null,onclick:ask},waiting?"Writing the draft...":ready?"Draft again":"Create draft"),
+      ready?link("https://outlook.office.com/mail/drafts","Open Outlook drafts","btn primary"):null));
 }
 
 /* ---------- detail panel ---------- */
@@ -761,6 +783,7 @@ function detailFor(key){
       x.comment?el("div",{class:"quote"},el("small",null,"Your comment"),el("p",null,x.comment)):null,
       x.feedback?el("div",{class:"quote"},el("small",null,"You told "+(x.who||"your agent")),el("p",null,x.feedback)):null,
       x.agentReply?el("div",{class:"quote"},el("small",null,(x.agentReplyBy||"Your agent")+" answered"),el("p",null,x.agentReply)):null];
+    if(!done&&kind==="b"&&x.kind!=="job")body.push(draftBlock(task));
     if(!done){
       const who=String(x.who||"your agent");
       const t=el("textarea",{id:"reply",maxlength:"2000",placeholder:"Tell "+who+" what is missing, wrong or changed","aria-label":"Message to "+who,oninput:e=>{drafts[key]=e.target.value}});t.value=drafts[key]||"";
