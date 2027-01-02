@@ -273,6 +273,26 @@ details{margin-top:14px;color:var(--soft)}summary{cursor:pointer;color:var(--acc
 .event .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.event .faint{color:var(--faint);font-size:13px}
 .event a.btn{text-decoration:none}
 @media(max-width:760px){.event summary{grid-template-columns:64px 1fr;gap:10px}.event .more{padding-left:0}.tabbar button{min-width:0;padding-left:0;padding-right:0}}
+
+/* tutorial */
+#tourlayer{position:fixed;inset:0;z-index:60;pointer-events:none}
+.tring{position:fixed;border-radius:12px;box-shadow:0 0 0 2px var(--accent),0 0 0 200vmax rgba(8,10,14,.46);transition:top .25s var(--ease),left .25s var(--ease),width .25s var(--ease),height .25s var(--ease)}
+.tring.none{top:50%;left:50%;width:0;height:0;box-shadow:0 0 0 200vmax rgba(8,10,14,.5)}
+.tring.pulse::after{content:"";position:absolute;inset:-2px;border-radius:13px;border:2px solid var(--accent);animation:tpulse 1.4s ease-out infinite}
+@keyframes tpulse{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.07)}}
+.tcard{position:fixed;width:min(360px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;pointer-events:auto;background:var(--raise);border-radius:16px;box-shadow:var(--float);padding:0 18px 16px;transition:top .25s var(--ease),left .25s var(--ease)}
+.tcard.nudge{animation:nudge .3s}@keyframes nudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.tbar{height:3px;margin:0 -18px 14px;background:var(--line)}.tbar i{display:block;height:100%;background:var(--accent);transition:width .3s var(--ease)}
+.tmeta{display:flex;justify-content:space-between;font-size:12px;color:var(--faint);font-weight:600}
+.tcard h3{font-size:18px;font-weight:650;letter-spacing:-.015em;line-height:1.3;margin-top:6px}
+.tcard p{color:var(--soft);margin-top:6px}
+.tcard dl{margin-top:10px}.tcard dt{font-weight:650;font-size:13.5px;padding-top:8px;border-top:1px solid var(--line);margin-top:8px}.tcard dd{color:var(--faint);font-size:13.5px}
+.trow{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:16px;flex-wrap:wrap}
+.trow .tskip{margin:0 auto 0 -10px;white-space:nowrap}
+.help .tfull{width:100%;justify-content:center}.help .tlist{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border:0}.help .trow{border:0;justify-content:flex-end}
+.help p{color:var(--soft)}
+@media(max-width:760px){.tcard{width:calc(100vw - 16px);max-height:46vh}}
+@media(max-width:480px){.tabbar button span{font-size:9px;white-space:nowrap;letter-spacing:-.02em}}
 </style></head><body>
 <div class="gate" id="gate" hidden><form id="login">
 <div class="mark"><i></i></div><h1>Command Center</h1><p class="lede">Sign in to continue</p>
@@ -288,11 +308,13 @@ details{margin-top:14px;color:var(--soft)}summary{cursor:pointer;color:var(--acc
 <div class="foot"><span id="asof"></span><div>
 <button type="button" class="ib" data-sync title="Refresh" aria-label="Refresh"></button>
 <button type="button" class="ib" data-theme-btn title="Light or dark" aria-label="Light or dark"></button>
+<button type="button" class="ib" data-tour title="Tutorial" aria-label="Tutorial"></button>
 <button type="button" class="ib" id="keys" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"></button>
 <button type="button" class="ib" id="out" title="Sign out" aria-label="Sign out"></button></div></div>
 </aside>
 <header class="mtop"><div class="brand"><span class="mark"><i></i></span>Command Center</div>
 <button type="button" class="ib" data-find aria-label="Search"></button>
+<button type="button" class="ib" data-tour aria-label="Tutorial"></button>
 <button type="button" class="ib" data-sync aria-label="Refresh"></button>
 <button type="button" class="ib" data-theme-btn aria-label="Light or dark"></button></header>
 <div class="stage"><div class="sheet" id="sheet"><main class="col" id="view"></main><section class="detail" id="detail" aria-label="Details" hidden></section></div></div>
@@ -336,6 +358,7 @@ const ICONS={
  search:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
  sync:"M20 11a8 8 0 0 0-14.500-4.500L4 8M4 4v4h4M4 13a8 8 0 0 0 14.500 4.500L20 16M20 20v-4h-4",
  moon:"M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z",out:"M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+ help:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4M12 16.500h0",
  keys:"M3 7h18v10H3zM7 10.500h0M11 10.500h0M15 10.500h0M8 14h8",ext:"M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"};
 function icon(name){
   const ns="http://www.w3.org/2000/svg", s=document.createElementNS(ns,"svg"), p=document.createElementNS(ns,"path");
@@ -464,7 +487,7 @@ function swipe(face,row,task){
     dx=x;face.style.transform="translateX("+x+"px)";row.classList.toggle("right",x>0);row.classList.toggle("left",x<0);
   },{passive:true});
   const end=()=>{face.style.transition="transform .2s";face.style.transform="";setTimeout(()=>{face.style.transition="";row.classList.remove("left","right")},200);
-    if(on&&dx>96)complete(task);else if(on&&dx<-96)dismiss(task);on=false};
+    if(!tour&&on&&dx>96)complete(task);else if(!tour&&on&&dx<-96)dismiss(task);on=false};
   face.addEventListener("touchend",end);face.addEventListener("touchcancel",end);
 }
 function select(key){ui.selFresh=ui.sel!==key;ui.sel=key;render()}
@@ -884,7 +907,7 @@ const shownViews=()=>VIEWS.filter(x=>x[0]!=="wiki"||rows("wiki").length);
 let painted="";
 function render(){
   if($("#app").hidden)return;
-  const buttons=()=>shownViews().map(([id,label,,count])=>el("button",{type:"button","aria-current":ui.view===id?"page":null,onclick:()=>nav(id)},icon(id),el("span",null,label),count()?el("b",null,count()):null));
+  const buttons=()=>shownViews().map(([id,label,,count])=>el("button",{type:"button","data-v":id,"aria-current":ui.view===id?"page":null,onclick:()=>nav(id)},icon(id),el("span",null,label),count()?el("b",null,count()):null));
   $("#nav").replaceChildren(...buttons());$("#tabbar").replaceChildren(...buttons());
   $("#asof").textContent=loadedAt?"Synced "+new Date(loadedAt).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"";
   const col=$("#view"), sheet=$("#sheet"), view=shownViews().find(x=>x[0]===ui.view)||VIEWS[0];
@@ -963,6 +986,163 @@ document.addEventListener("keydown",e=>{
   }
 });
 
+/* ---------- tutorial ----------
+   RULE: every new feature ships with a walkthrough. Add its steps as a chapter below with a
+   new feature id. The full tour picks it up, and "What's new" offers it once on the next visit. */
+const wideScreen=()=>matchMedia("(min-width:761px)").matches;
+const goTo=(view,title,text)=>({at:null,target:'nav [data-v="'+view+'"]',title,text,click:true,to:view});
+const openFirstTask=()=>{const c=document.querySelector(".fcard"),t=openFollow()[0];ui.sel=c?c.dataset.key:t?t.key:null};
+const openFirstEvent=()=>{const e=openEvents()[0];if(e)ui.event="e:"+e._id};
+const CHAPTERS=[
+ {id:"basics",name:"The basics",steps:[
+  {at:"today",title:"This is your Command Center",text:"Your agents work in the background. You decide things here. This tour takes about four minutes, and nothing you click during it changes your data."},
+  {at:"today",title:"How it works",flow:[["Agents run on a schedule","They read your email, calls, Attio and the web."],["They write to one database","Supabase. The wiki is copied there too."],["This page shows it","You tick off, answer or skip."],["They act on what you did","Your notes and answers change their next run."]]},
+  {at:"today",title:"When things run",flow:[["Monday and Thursday","Follow-up Radar and the wiki update."],["Tuesday","LP prospecting."],["Tuesday and Friday","Pipeline triage."],["1st and 15th","Thesis Lab scouting."],["1st of the month","Events scan."]]}]},
+ {id:"today",name:"Today",steps:[
+  {at:"today",target:'nav [data-v="today"]',title:"Start on Today",text:"Click Today.",click:true},
+  {at:"today",target:".counts",title:"Four numbers to check",text:"Overdue, due this week, questions waiting and items in the review queue. Each one is a shortcut."},
+  {at:"today",target:".fcard .ftext",title:"Do these first",text:"The most urgent follow-ups sit here. Click the title of the first one.",click:true},
+  {at:"today",open:true,target:"#detail .body",title:"The full card",text:"What it is, what to do and the background. Everything about one item is in this panel."},
+  {at:"today",open:true,target:"#detail .draft .btn",title:"Let Sasha write it",text:"Click Create draft. This is practice, so nothing is asked.",click:true,fake:"For real, Sasha saves a draft in your Outlook in about a minute and flags any attachment. Nothing is ever sent from here."},
+  {at:"today",open:true,target:"#detail .reply",title:"Tell an agent what is wrong",text:"If a card is vague or out of date, type it here. The agent rewrites it and the card stays until you press Done."},
+  {at:"today",open:true,target:"#detail .acts .btn.primary",title:"Finish it",text:"Click Done.",click:true,fake:"For real, the card clears and Undo appears for a few seconds. Dismiss is for things you will never do."}]},
+ {id:"follow",name:"Follow-ups",steps:[
+  goTo("follow","Follow-ups","Everything you owe someone. Click Follow-ups."),
+  {at:"follow",target:"#view .seg",title:"See one agent's list",text:"Filter by who raised it, or search by word."},
+  {at:"follow",target:"#view .row .check",title:"Tick it off",text:"Click the circle.",click:true,fake:"That is all it takes. On your phone, swipe a row right for done or left to dismiss."}]},
+ {id:"roadmap",name:"Roadmap",steps:[
+  goTo("roadmap","Roadmap","Every job still to build. Click Roadmap."),
+  {at:"roadmap",target:"#view .stages",title:"Five stages",text:"The bars show how far each stage is. Click one later to see only its jobs. Each job says if it needs you."}]},
+ {id:"events",name:"Events",steps:[
+  goTo("events","Events","Deadlines for conferences and rooms worth being in. Click Events."),
+  {at:"events",target:"#view .event summary",title:"Soonest first",text:"Each line shows the date and the one thing to do. Click the first.",click:true},
+  {at:"events",prep:openFirstEvent,target:"#view .event[open] .row2",title:"Decide",text:"Done when you have acted, Not for me to skip it. The monthly scan remembers your choice."}]},
+ {id:"questions",name:"Questions",steps:[
+  goTo("questions","Questions","Your agents ask when they need your view. Click Questions."),
+  {at:"questions",target:"#view .qcard .choices .btn",title:"One at a time",text:"Click the first answer button.",click:true,fake:"For real, you can add a line of why, then save. Your answers steer the searches and go into the wiki."}]},
+ {id:"scout",name:"Scouting",steps:[
+  goTo("scout","Scouting","Companies and founders your Thesis Lab found. Click Scouting."),
+  {at:"scout",target:"#view .bar .seg",title:"Three views",text:"Companies, founders, and how the scouting is doing. Open a row to see evidence and risks before you approve it in the review queue."}]},
+ {id:"wiki",name:"Wiki and system",steps:[
+  Object.assign(goTo("wiki","Wiki","Your thesis and pipeline pages. Click Wiki."),{skipIf:()=>!rows("wiki").length}),
+  {at:"wiki",skipIf:()=>!rows("wiki").length,target:"#view .list",title:"Read only",text:"To change a page, tell any agent to add it to your wiki. Nothing is edited here."},
+  goTo("system","System","Click System."),
+  {at:"system",target:"#view",title:"What is running",text:"Your Grok bots, jobs and agents. If a scheduled job stops running, a card also appears in Follow-ups."}]},
+ {id:"finish",name:"Shortcuts",steps:[
+  {at:"today",target:"[data-find]",title:"Find anything",text:"Search follow-ups, companies, wiki pages and jobs. On a keyboard press Ctrl K."},
+  {at:"today",target:"[data-tour]",title:"Come back any time",text:"This button replays the whole tour or one part of it. New features arrive with their own short walkthrough."}]}
+];
+// Features shipped since the tutorial began. Each id is a chapter above.
+const NEW_FEATURES=[];
+
+let tour=null;
+const visible=sel=>sel?[...document.querySelectorAll(sel)].find(n=>{const r=n.getBoundingClientRect();return r.width&&r.height})||null:null;
+const seenTour=()=>{const row=rows("prefs").find(x=>x._id==="tour");let local=[];try{local=JSON.parse(store.get("cc_tour")||"[]")}catch(e){}return new Set([...((row&&row.seen)||[]),...local])};
+function markSeen(ids){
+  const all=[...new Set([...seenTour(),...ids])];store.set("cc_tour",JSON.stringify(all));
+  if(rows("prefs").some(x=>x._id==="tour"))save("prefs","tour",d=>({...d,seen:[...new Set([...(d.seen||[]),...all])]}));
+}
+function startTour(chapters,ids){
+  endTour(false);closeOverlay();
+  const steps=chapters.flatMap(c=>c.steps.map(s=>({...s,chapter:c.name}))).filter(s=>!(s.skipIf&&s.skipIf()));
+  const ring=el("div",{class:"tring","aria-hidden":"true"}), card=el("div",{class:"tcard",role:"dialog","aria-label":"Tutorial"});
+  const layer=el("div",{id:"tourlayer"},ring,card);document.body.append(layer);
+  tour={steps,i:0,ids,ring,card,layer,done:false};
+  show(0);follow();
+}
+function endTour(remember){
+  if(!tour)return;
+  if(remember)markSeen(tour.ids);
+  tour.layer.remove();tour=null;ui.sel=null;ui.event=null;if(!$("#app").hidden)render();
+}
+function show(i){
+  if(!tour)return;
+  if(i>=tour.steps.length){endTour(true);nav("today");toast("Tour finished. Replay it from the ? button.");return}
+  tour.i=Math.max(0,i);tour.done=false;tour.scrolled=false;
+  const s=tour.steps[tour.i];
+  if(s.at&&ui.view!==s.at)nav(s.at);
+  if(!s.open)ui.sel=null;else if(!detailFor(ui.sel))openFirstTask();
+  if(s.prep)s.prep();
+  ui.selFresh=!!s.open;render();
+  paintCard();
+}
+function paintCard(){
+  const s=tour.steps[tour.i], waiting=s.click&&!tour.done&&visible(s.target), last=tour.i===tour.steps.length-1;
+  tour.card.replaceChildren(...[
+    el("div",{class:"tbar"},el("i",{style:"width:"+((tour.i+1)/tour.steps.length*100)+"%"})),
+    el("div",{class:"tmeta"},el("span",null,s.chapter),el("span",null,(tour.i+1)+" of "+tour.steps.length)),
+    el("h3",null,tour.done?"Good":s.title),
+    el("p",null,tour.done?s.fake:s.text),
+    s.flow?el("dl",null,s.flow.map(([a,b])=>[el("dt",null,a),el("dd",null,b)])):null,
+    el("div",{class:"trow"},
+      el("button",{type:"button",class:"btn quiet tskip",onclick:()=>endTour(true)},"End tour"),
+      tour.i?el("button",{type:"button",class:"btn",onclick:()=>show(tour.i-1)},"Back"):null,
+      waiting?el("button",{type:"button",class:"btn",onclick:()=>{const t=s.to;if(t)nav(t);show(tour.i+1)}},"Skip step")
+        :el("button",{type:"button",class:"btn primary tnext",onclick:()=>show(tour.i+1)},last?"Finish":tour.i?"Next":"Start"))].filter(Boolean));
+  const n=tour.card.querySelector(".tnext");if(n)n.focus({preventScroll:true});
+}
+// Keeps the ring and card on the target while the page scrolls, animates or redraws.
+function follow(){
+  if(!tour)return;
+  const s=tour.steps[tour.i], n=visible(s.target), c=tour.card, r0=tour.ring;
+  const vw=innerWidth, vh=innerHeight, cw=c.offsetWidth, ch=c.offsetHeight;
+  let x,y;
+  if(!n){r0.className="tring none";x=(vw-cw)/2;y=(vh-ch)/2}
+  else{
+    if(!tour.scrolled){tour.scrolled=true;const r=n.getBoundingClientRect();if(!n.closest(".tabbar,.rail,.mtop")&&(r.top<70||r.bottom>vh-(wideScreen()?20:ch+30)))n.scrollIntoView({block:r.height>vh*.5||!wideScreen()?"start":"center"});if(!wideScreen()&&!n.closest(".tabbar,.mtop,#detail"))scrollBy(0,-70)}
+    const r=n.getBoundingClientRect(), pad=6;
+    const top=Math.max(4,r.top-pad), left=Math.max(4,r.left-pad), h=Math.min(vh-4,r.bottom+pad)-top, w=Math.min(vw-4,r.right+pad)-left;
+    r0.className="tring"+(s.click&&!tour.done?" pulse":"");
+    Object.assign(r0.style,{top:top+"px",left:left+"px",width:w+"px",height:h+"px"});
+    if(!wideScreen()){x=8;y=top+h/2>vh*.5?8:vh-ch-(n.closest("#detail")?8:74)}
+    else if(top+h+ch+20<vh){y=top+h+12;x=left}
+    else if(top-ch-20>0){y=top-ch-12;x=left}
+    else if(left-cw-20>0){x=left-cw-14;y=top}
+    else if(left+w+cw+20<vw){x=left+w+14;y=top}
+    else{x=vw-cw-16;y=vh-ch-16}
+  }
+  c.style.left=Math.max(8,Math.min(x,vw-cw-8))+"px";c.style.top=Math.max(8,Math.min(y,vh-ch-8))+"px";
+  requestAnimationFrame(follow);
+}
+// While the tour runs, only the highlighted control works, and anything that would change data is practice only.
+document.addEventListener("click",e=>{
+  if(!tour||tour.layer.contains(e.target))return;
+  const s=tour.steps[tour.i], n=visible(s.target);
+  if(s.click&&!tour.done&&n&&n.contains(e.target)){
+    if(s.fake){e.preventDefault();e.stopPropagation();tour.done=true;paintCard()}
+    else{const i=tour.i;setTimeout(()=>{if(tour&&tour.i===i)show(i+1)},60)}
+    return;
+  }
+  e.preventDefault();e.stopPropagation();
+  tour.card.classList.remove("nudge");void tour.card.offsetWidth;tour.card.classList.add("nudge");
+},true);
+document.addEventListener("keydown",e=>{
+  if(!tour)return;
+  if(e.key==="Escape"){e.stopImmediatePropagation();endTour(true)}
+  else if(e.key==="ArrowRight"){e.stopImmediatePropagation();const s=tour.steps[tour.i];if(!(s.click&&!tour.done&&visible(s.target)))show(tour.i+1)}
+  else if(e.key==="ArrowLeft"){e.stopImmediatePropagation();show(tour.i-1)}
+  else if(e.key!=="Tab"&&e.key!=="Enter"&&e.key!==" ")e.stopImmediatePropagation();
+},true);
+
+const fullTour=()=>startTour(CHAPTERS,CHAPTERS.map(c=>c.id));
+const chapterTour=id=>{const c=CHAPTERS.find(c=>c.id===id);if(c)startTour([c],[id])};
+function sheetOver(children){
+  $("#overlay").replaceChildren(el("div",{class:"veil",onclick:e=>{if(e.target===e.currentTarget)closeOverlay()}},el("div",{class:"help",role:"dialog"},children)));pal=true;
+}
+function openTourMenu(){
+  sheetOver([el("h3",null,"Tutorial"),el("button",{type:"button",class:"btn primary tfull",onclick:fullTour},"Take the full tour"),
+    el("div",{class:"tlist"},CHAPTERS.filter(c=>c.id!=="finish"&&(c.id!=="basics")).map(c=>el("button",{type:"button",class:"btn",onclick:()=>chapterTour(c.id)},c.name)))]);
+}
+// Runs after sign in: the full tour the first time, then a short note for anything new.
+function greet(){
+  const seen=seenTour();
+  if(!seen.has("basics"))return fullTour();
+  const fresh=NEW_FEATURES.filter(id=>!seen.has(id)).map(id=>CHAPTERS.find(c=>c.id===id)).filter(Boolean);
+  if(fresh.length)sheetOver([el("h3",null,"New since your last visit"),...fresh.map(c=>el("p",null,c.name)),
+    el("div",{class:"trow"},el("button",{type:"button",class:"btn",onclick:()=>{markSeen(fresh.map(c=>c.id));closeOverlay()}},"Not now"),
+      el("button",{type:"button",class:"btn primary",onclick:()=>startTour(fresh,fresh.map(c=>c.id))},"Show me"))]);
+}
+
 /* ---------- theme, load, sign in ---------- */
 const dark=matchMedia("(prefers-color-scheme: dark)");
 function applyTheme(){const t=store.get("cc_theme")||(dark.matches?"dark":"light");document.documentElement.dataset.theme=t;return t}
@@ -999,9 +1179,9 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token&&Da
 async function start(){
   await load();$("#gate").hidden=true;$("#app").hidden=false;
   const want=(location.hash||"").slice(1)||store.get("cc_view");if(VIEWS.some(v=>v[0]===want))ui.view=want;
-  ui.enter=true;render();
+  ui.enter=true;render();greet();
 }
-function showLogin(msg){$("#app").hidden=true;$("#gate").hidden=false;$("#err").textContent=msg||"";closeOverlay()}
+function showLogin(msg){endTour(false);$("#app").hidden=true;$("#gate").hidden=false;$("#err").textContent=msg||"";closeOverlay()}
 $("#login").onsubmit=async e=>{e.preventDefault();$("#err").textContent="";const b=e.target.querySelector("button");b.disabled=true;
   try{await auth("password",{email:$("#email").value.trim(),password:$("#pass").value});$("#pass").value="";await start()}catch(x){showLogin(x.message)}finally{b.disabled=false}};
 const signOut=()=>{store.del("cc_refresh");refresh=token=null;data={};ui.sel=null;$("#view").replaceChildren();$("#detail").replaceChildren();showLogin()};
@@ -1011,6 +1191,7 @@ document.querySelectorAll("[data-find]").forEach(b=>{b.prepend(icon("search"));b
 $("#keys").append(icon("keys"));$("#keys").onclick=openHelp;
 $("#out").append(icon("out"));$("#out").onclick=signOut;
 $("#scrim").onclick=closeDetail;
+document.querySelectorAll("[data-tour]").forEach(b=>{b.append(icon("help"));b.onclick=openTourMenu});
 let wasWide=matchMedia("(min-width:1181px)").matches;
 addEventListener("resize",()=>{const w=matchMedia("(min-width:1181px)").matches;if(w!==wasWide){wasWide=w;ui.sel=null;render()}});
 (async()=>{if(!refresh)return showLogin();try{await renew();await start()}catch(x){showLogin()}})();
